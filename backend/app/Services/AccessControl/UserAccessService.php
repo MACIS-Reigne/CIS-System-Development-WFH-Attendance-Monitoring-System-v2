@@ -20,7 +20,7 @@ class UserAccessService
      *
      * @return array{
      *     profile: array<string, mixed>,
-     *     roles: array<int, array{id: int, key: string, name: string, description: string|null}>,
+     *     roles: array<int, array{id: int, key: string, name: string, description: string|null, landing_path: string|null}>,
      *     permissions: array<int, string>,
      *     sidebar: array<int, array{label: string, items: array<int, array<string, mixed>>}>
      * }
@@ -249,7 +249,7 @@ class UserAccessService
 
     /**
      * @param  Collection<int, SystemRole>  $roles
-     * @return array<int, array{id: int, key: string, name: string, description: string|null}>
+     * @return array<int, array{id: int, key: string, name: string, description: string|null, landing_path: string|null}>
      */
     private function serializeRoles(Collection $roles): array
     {
@@ -260,7 +260,7 @@ class UserAccessService
     }
 
     /**
-     * @return array{id: int, key: string, name: string, description: string|null}
+     * @return array{id: int, key: string, name: string, description: string|null, landing_path: string|null}
      */
     private function serializeRole(SystemRole $role): array
     {
@@ -269,6 +269,7 @@ class UserAccessService
             'key' => (string) $role->key,
             'name' => (string) $role->name,
             'description' => $role->description,
+            'landing_path' => $role->landing_path,
         ];
     }
 

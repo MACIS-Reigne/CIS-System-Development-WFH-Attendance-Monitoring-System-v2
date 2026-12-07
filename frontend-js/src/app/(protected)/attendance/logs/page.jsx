@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { format, startOfMonth } from "date-fns";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/custom/data-table/DataTableColumnHeader";
 import { DataTablePagination } from "@/components/custom/data-table/DataTablePagination";
 import { DataTableToolbar } from "@/components/custom/data-table/DataTableToolbar";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableRowsSkeleton } from "@/components/custom/TableSkeleton";
 import { MessageBox } from "@/components/custom/MessageBox";
+import { DateRangePicker, defaultDateRangePresets } from "@/components/ui/date-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -51,11 +53,17 @@ export default function AttendanceLogsPage() {
   const isAdmin = !isBasicUser && roles.some((role) => ["admin", "super_admin"].includes(role.key));
   const [scope, setScope] = useState("mine");
   const [department, setDepartment] = useState("all");
+  const [dateRange, setDateRange] = useState(() => {
+    const to = new Date();
+    return { from: startOfMonth(to), to };
+  });
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState([{ id: "date", desc: true }]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
   const [columnVisibility, setColumnVisibility] = useState({});
   const selectedSorting = sorting[0] ?? { id: "date", desc: true };
+  const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
+  const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
   const { data, error, isLoading, isValidating } = useAttendanceLogs(
     pagination.pageIndex + 1,
     pagination.pageSize,
@@ -63,6 +71,8 @@ export default function AttendanceLogsPage() {
     search,
     selectedSorting,
     isAdmin ? scope : "mine",
+    dateFrom,
+    dateTo,
   );
   const serverPagination = data?.pagination ?? {
     current_page: 1,
@@ -152,7 +162,9 @@ export default function AttendanceLogsPage() {
             table={table}
             globalFilter={search}
             searchPlaceholder="Search attendance logs..."
-            hasActiveFilters={isAdmin && (scope !== "mine" || department !== "all")}
+            hasActiveFilters={
+              (isAdmin && (scope !== "mine" || department !== "all")) || Boolean(dateRange?.from)
+            }
             onGlobalFilterChange={(value) => {
               setSearch(value);
               setPagination((current) => ({ ...current, pageIndex: 0 }));
@@ -161,9 +173,21 @@ export default function AttendanceLogsPage() {
               setSearch("");
               setScope("mine");
               setDepartment("all");
+              setDateRange(undefined);
               setPagination((current) => ({ ...current, pageIndex: 0 }));
             }}
           >
+            <DateRangePicker
+              value={dateRange}
+              onChange={(range) => {
+                setDateRange(range);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+              placeholder="Filter by date range"
+              presets={defaultDateRangePresets}
+              numberOfMonths={1}
+              className="h-8 w-[260px]"
+            />
             {isAdmin && (
               <Select
                 value={scope}
@@ -228,14 +252,7 @@ export default function AttendanceLogsPage() {
               </TableHeader>
               <TableBody>
                 {isLoading && table.getRowModel().rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="p-0"
-                    >
-                      <AppLoader label="Loading attendance punches…" />
-                    </TableCell>
-                  </TableRow>
+                  <TableRowsSkeleton columns={columns.length} rows={8} />
                 ) : table.getRowModel().rows.length > 0 ? (
                   table.getRowModel().rows.map((row) => (
                     <TableRow key={row.id}>

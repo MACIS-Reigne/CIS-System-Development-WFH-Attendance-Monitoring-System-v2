@@ -23,11 +23,12 @@ const EMPTY_DRAFT = {
   name: "",
   key: "",
   description: "",
+  landing_path: "",
   is_default: false,
   is_active: true,
 };
 
-export function RoleFormDialog({ target, onClose, onSaved }) {
+export function RoleFormDialog({ target, menus = [], onClose, onSaved }) {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [saving, setSaving] = useState(false);
   const isEditing = target !== null && target !== "new";
@@ -42,6 +43,7 @@ export function RoleFormDialog({ target, onClose, onSaved }) {
         name: target.name,
         key: target.key,
         description: target.description ?? "",
+        landing_path: target.landing_path ?? "",
         is_default: target.is_default,
         is_active: target.is_active,
       });
@@ -129,6 +131,31 @@ export function RoleFormDialog({ target, onClose, onSaved }) {
               className="font-mono text-sm"
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            Landing Page After Login
+          </label>
+          <select
+            value={draft.landing_path ?? ""}
+            onChange={(event) =>
+              setDraft((prev) => ({ ...prev, landing_path: event.target.value }))
+            }
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Use the default dashboard</option>
+            {menus
+              .filter((menu) => menu.type === "item" && menu.path)
+              .map((menu) => (
+                <option key={menu.id} value={menu.path}>
+                  {menu.label} ({menu.path})
+                </option>
+              ))}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            The role must also have access to this page in its menu scope.
+          </p>
         </div>
 
         <div className="space-y-1.5">

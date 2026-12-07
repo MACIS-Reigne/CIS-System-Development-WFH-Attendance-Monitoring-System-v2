@@ -5,10 +5,9 @@ import { addDays, format, parseISO, startOfDay } from "date-fns";
 import { Building2, Home, Users } from "lucide-react";
 import useSWR from "swr";
 import { DashboardCard } from "@/components/custom/DashboardCard";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { ScheduleCalendarSkeleton } from "@/components/custom/PageSkeletons";
 import { EventCalendar } from "@/components/custom/EventCalendar";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -17,14 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { fetchCalendarSchedules } from "@/features/requests/api";
 import { useAuthContext } from "@/lib/auth/AuthHook";
 
@@ -145,60 +136,6 @@ function groupCalendarEvents(rows) {
   });
 }
 
-function displayTime(value) {
-  const match = /^(\d{1,2}):(\d{2})/.exec(value ?? "");
-  if (!match) return "Time not set";
-
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return "Time not set";
-  const hour = hours % 12 || 12;
-  return `${hour}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
-}
-
-function requestStatus(row) {
-  if (row.isCancelled) return { label: "Cancelled", variant: "destructive", priority: 0 };
-  if (Number(row.status) === 2) return { label: "Approved", variant: "success", priority: 3 };
-  if (Number(row.status) === 1) return { label: "Final approval", variant: "warning", priority: 2 };
-  if (Number(row.status) === 0) return { label: "For approval", variant: "warning", priority: 1 };
-  return { label: "Unclassified", variant: "outline", priority: -1 };
-}
-
-function groupRequestsByEmployee(rows) {
-  const people = new Map();
-
-  for (const row of rows) {
-    const employeeNo = row.empnum?.trim() ?? "";
-    const key = employeeNo ? employeeNo.toLowerCase() : `request-${row.id}`;
-    let person = people.get(key);
-    if (!person) {
-      person = {
-        key,
-        name: row.name?.trim() || "Unknown employee",
-        employeeNo,
-        department: row.department || "Unassigned",
-        section: row.section || "",
-        schedules: [],
-        status: null,
-      };
-      people.set(key, person);
-    }
-
-    const status = requestStatus(row);
-    if (!person.status || status.priority > person.status.priority) {
-      person.status = status;
-      person.schedules = [];
-    }
-
-    if (status.priority === person.status.priority) {
-      const schedule = `${displayTime(row.request_time_in)} – ${displayTime(row.request_time_out)}`;
-      if (!person.schedules.includes(schedule)) person.schedules.push(schedule);
-    }
-  }
-
-  return [...people.values()];
-}
-
 export function RequestScheduleCalendar() {
   const { user } = useAuthContext();
   const profile = user?.data?.profile;
@@ -240,8 +177,10 @@ export function RequestScheduleCalendar() {
     onsite_count: 0,
     total_count: 0,
   };
-  const selectedRequests = (data?.items ?? []).filter((row) => row.request_date === selectedDateKey);
-  const people = useMemo(() => groupRequestsByEmployee(selectedRequests), [selectedRequests]);
+
+  if (isLoading && !data) {
+    return <ScheduleCalendarSkeleton />;
+  }
 
   return (
     <section className="space-y-4">
@@ -276,7 +215,6 @@ export function RequestScheduleCalendar() {
             Department: {profile?.department || "Unassigned"}
           </span>
         )}
-        {isLoading && data && <AppLoader label="Updating schedules…" variant="inline" />}
       </div>
 
       {error && <MessageBox variant="error">Unable to load schedules. Please try again.</MessageBox>}
@@ -318,69 +256,15 @@ export function RequestScheduleCalendar() {
 
 
       <div>
-        {isLoading && !data ? (
-          <AppLoader label="Loading schedules…" className="min-h-[720px]" />
-        ) : (
-          <EventCalendar
-            events={events}
-            readOnly
-            currentDate={selectedDate}
-            onDateChange={setSelectedDate}
-            onRangeChange={handleRangeChange}
-            className="h-[720px]"
-          />
-        )}
+        <EventCalendar
+          events={events}
+          readOnly
+          currentDate={selectedDate}
+          onDateChange={setSelectedDate}
+          onRangeChange={handleRangeChange}
+          className="h-[720px]"
+        />
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Staffing Details</CardTitle>
-          <CardDescription>
-            {people.length} {people.length === 1 ? "employee" : "employees"} with requests
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading && !data ? (
-            <AppLoader label="Loading staffing details…" />
-          ) : people.length === 0 ? (
-            <p className="rounded-md border px-3 py-5 text-center text-sm text-muted-foreground">
-              No requests for this day.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Department / section</TableHead>
-                  <TableHead>Schedule</TableHead>
-                  <TableHead>Day status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {people.map((person) => (
-                  <TableRow key={person.key}>
-                    <TableCell>
-                      <div className="font-medium">{person.name}</div>
-                      <div className="text-xs text-muted-foreground">{person.employeeNo || "No employee number"}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div>{person.department}</div>
-                      <div className="text-xs text-muted-foreground">{person.section || "—"}</div>
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <div className="space-y-1">
-                        {person.schedules.map((schedule) => <div key={schedule}>{schedule}</div>)}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={person.status.variant}>{person.status.label}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
     </section>
   );
 }

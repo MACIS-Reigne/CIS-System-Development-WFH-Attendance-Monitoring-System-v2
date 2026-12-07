@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, startOfMonth } from "date-fns";
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import useSWR from "swr";
 import { Badge } from "@/components/ui/badge";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableSkeleton } from "@/components/custom/TableSkeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateRangePicker, defaultDateRangePresets } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/custom/EmptyState";
+import { Input } from "@/components/ui/input";
 import { MessageBox } from "@/components/custom/MessageBox";
 import {
   Dialog,
@@ -28,6 +30,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   approveWfhRequest,
   approveWfhRequests,
@@ -70,14 +79,28 @@ function actionLabel(item) {
 
 export default function AssignedApprovalsPage() {
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [dateRange, setDateRange] = useState(() => {
+    const to = new Date();
+    return { from: startOfMonth(to), to };
+  });
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [pendingAction, setPendingAction] = useState(null);
   const [approving, setApproving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+  const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
+  const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
   const { data, error, isLoading, mutate } = useSWR(
-    ["/api/requests/approvals", page],
-    ([, currentPage]) => fetchAssignedApprovals(currentPage),
+    ["/api/requests/approvals", page, search, dateFrom, dateTo, status],
+    ([, currentPage, query, fromDate, toDate, selectedStatus]) =>
+      fetchAssignedApprovals(currentPage, {
+        ...(query.trim() ? { search: query.trim() } : {}),
+        ...(fromDate ? { date_from: fromDate } : {}),
+        ...(toDate ? { date_to: toDate } : {}),
+        ...(selectedStatus !== "all" ? { status: selectedStatus } : {}),
+      }),
   );
   const pagination = data?.pagination;
   const from = pagination?.total ? (pagination.current_page - 1) * pagination.per_page + 1 : 0;
@@ -100,6 +123,12 @@ export default function AssignedApprovalsPage() {
   function changePage(nextPage) {
     setSelectedIds(new Set());
     setPage(nextPage);
+  }
+
+  function updateFilters(update) {
+    setSelectedIds(new Set());
+    setPage(1);
+    update();
   }
 
   async function confirmApproval() {
@@ -146,7 +175,7 @@ export default function AssignedApprovalsPage() {
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight">My approvals</h1>
+          <h1 className="text-xl font-bold tracking-tight">For Approval</h1>
           <p className="text-sm text-muted-foreground">
             Requests assigned to you in the employee approval hierarchy.
           </p>
@@ -182,7 +211,7 @@ export default function AssignedApprovalsPage() {
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="text-base">Assigned requests</CardTitle>
+              <CardTitle className="text-base">WFH Requests</CardTitle>
               <CardDescription>
                 {pagination ? `${pagination.total} requests found` : "Loading…"}
               </CardDescription>
@@ -201,9 +230,43 @@ export default function AssignedApprovalsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
-            <AppLoader label="Loading approvals…" />
-          ) : error ? null : (
+          <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+            <Input
+              value={search}
+              onChange={(event) => updateFilters(() => setSearch(event.target.value))}
+              placeholder="Search transaction, employee, or purpose"
+              aria-label="Search approvals"
+              className="h-9 w-full sm:max-w-[280px]"
+            />
+            <DateRangePicker
+              value={dateRange}
+              onChange={(range) => updateFilters(() => setDateRange(range))}
+              placeholder="Filter by request date"
+              presets={defaultDateRangePresets}
+              numberOfMonths={1}
+              className="h-9 w-[260px]"
+            />
+            <Select
+              value={status}
+              onValueChange={(value) => updateFilters(() => setStatus(value))}
+            >
+              <SelectTrigger className="h-9 w-[190px]" aria-label="Filter approvals by status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="0">For Approval</SelectItem>
+                <SelectItem value="1">For Final Approval</SelectItem>
+                <SelectItem value="2">Approved</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {error ? null : isLoading ? (
+            <div className="p-6">
+              <TableSkeleton columns={7} rows={6} />
+            </div>
+          ) : (
             <Table className="min-w-max">
               <TableHeader>
                 <TableRow>

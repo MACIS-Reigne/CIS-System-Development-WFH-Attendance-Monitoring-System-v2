@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { CardSkeleton } from "@/components/custom/CardSkeleton";
 import { CustomModal } from "@/components/custom/CustomModal";
 import { DashboardCard } from "@/components/custom/DashboardCard";
 import { EmptyState } from "@/components/custom/EmptyState";
@@ -156,9 +156,12 @@ export default function RoleAssignmentRulesPage() {
 
         <CardContent className="space-y-4">
           {isLoading && (
-            <AppLoader label="Loading assignment rules…" />
+            <div className="grid gap-4 xl:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <CardSkeleton key={index} />
+              ))}
+            </div>
           )}
-
           {rules.length === 0 && !isLoading && (
             <EmptyState
               icon={Workflow}

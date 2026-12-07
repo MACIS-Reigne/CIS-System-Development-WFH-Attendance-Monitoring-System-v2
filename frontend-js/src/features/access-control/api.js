@@ -53,6 +53,7 @@ import axios from "@/lib/axios";
  * @property {string} name
  * @property {string} key
  * @property {string | null} description
+ * @property {string | null} landing_path
  * @property {boolean} is_default
  * @property {boolean} is_active
  */

@@ -152,10 +152,12 @@ export default function CreateRequestPage() {
   return (
     <>
       <div className="mx-auto max-w-8xl space-y-6 p-4 pb-10 md:p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Create WFH request</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Choose your dates, set the hours for each day, and explain your request.
-        </p>
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight">Create Request</h1>
+          <p className="text-sm text-muted-foreground">
+            Choose your dates, set the hours for each day, and explain your request.
+          </p>
+        </div>
         <form
           onSubmit={handleSubmit}
           noValidate
@@ -192,7 +194,6 @@ export default function CreateRequestPage() {
                     numberOfMonths={1}
                     disabled={saving}
                   />
-                
                 </div>
 
                 <div className="space-y-3">

@@ -116,7 +116,7 @@ function DateRangePicker({
           variant="outline"
           disabled={disabled}
           className={cn(
-            "w-[320px] justify-start text-left font-normal",
+            "w-[320px] justify-start text-left font-normal bg-white",
             !value?.from && " bg-white text-muted-foreground",
             className,
           )}

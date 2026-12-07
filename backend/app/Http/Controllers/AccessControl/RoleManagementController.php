@@ -14,6 +14,7 @@ use App\Services\AccessControl\MenuCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class RoleManagementController extends Controller
 {
@@ -32,6 +33,7 @@ class RoleManagementController extends Controller
                 'name',
                 'key',
                 'description',
+                'landing_path',
                 'is_default',
                 'is_active',
             ]);
@@ -72,6 +74,7 @@ class RoleManagementController extends Controller
                             'name' => (string) $role->name,
                             'key' => (string) $role->key,
                             'description' => $role->description,
+                            'landing_path' => $role->landing_path,
                             'is_default' => (bool) $role->is_default,
                             'is_active' => (bool) $role->is_active,
                             'users_count' => (int) ($userCounts->get($roleId) ?? 0),
@@ -118,6 +121,7 @@ class RoleManagementController extends Controller
             $role->name = $payload['name'];
             $role->key = $payload['key'];
             $role->description = $payload['description'];
+            $role->landing_path = $payload['landing_path'];
             $role->is_active = $payload['is_active'];
             $role->is_default = $payload['is_default'];
             $role->deleted_at = null;
@@ -139,6 +143,7 @@ class RoleManagementController extends Controller
                 'name' => (string) $role->name,
                 'key' => (string) $role->key,
                 'description' => $role->description,
+                'landing_path' => $role->landing_path,
                 'is_default' => (bool) $role->is_default,
                 'is_active' => (bool) $role->is_active,
             ],
@@ -185,6 +190,7 @@ class RoleManagementController extends Controller
             $role->name = $payload['name'];
             $role->key = $payload['key'];
             $role->description = $payload['description'];
+            $role->landing_path = $payload['landing_path'];
             $role->is_active = $payload['is_active'];
             $role->is_default = $payload['is_default'];
             $role->save();
@@ -204,6 +210,7 @@ class RoleManagementController extends Controller
                 'name' => (string) $updatedRole->name,
                 'key' => (string) $updatedRole->key,
                 'description' => $updatedRole->description,
+                'landing_path' => $updatedRole->landing_path,
                 'is_default' => (bool) $updatedRole->is_default,
                 'is_active' => (bool) $updatedRole->is_active,
             ],
@@ -326,6 +333,7 @@ class RoleManagementController extends Controller
      *     name: string,
      *     key: string,
      *     description: string|null,
+     *     landing_path: string|null,
      *     is_default: bool,
      *     is_active: bool
      * }
@@ -336,6 +344,18 @@ class RoleManagementController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'key' => ['required', 'string', 'max:100', 'alpha_dash'],
             'description' => ['nullable', 'string', 'max:255'],
+            'landing_path' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^\/(?!\/)[A-Za-z0-9_\/-]*$/',
+                Rule::notIn(['/']),
+                Rule::exists('system_menus', 'path')->where(function ($query): void {
+                    $query->where('type', 'item')
+                        ->where('is_active', true)
+                        ->whereNull('deleted_at');
+                }),
+            ],
             'is_default' => ['required', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ]);
@@ -345,6 +365,9 @@ class RoleManagementController extends Controller
             'key' => strtolower(trim((string) $validated['key'])),
             'description' => isset($validated['description']) && trim((string) $validated['description']) !== ''
                 ? trim((string) $validated['description'])
+                : null,
+            'landing_path' => isset($validated['landing_path']) && trim((string) $validated['landing_path']) !== ''
+                ? trim((string) $validated['landing_path'])
                 : null,
             'is_default' => (bool) $validated['is_default'],
             'is_active' => (bool) $validated['is_active'],

@@ -2,12 +2,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
-import { AppLoader } from "@/components/custom/AppLoader";
 import { setSession } from "@/lib/auth/AuthSession";
 import { useAuthContext } from "@/lib/auth/AuthHook";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -32,6 +32,27 @@ function extractErrorMessage(error) {
 
   return "Unable to validate your session token.";
 }
+
+function AuthenticationLoadingSkeleton() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+      <Card className="w-full max-w-md border-border/80" aria-hidden="true">
+        <CardHeader className="space-y-3 text-center">
+          <Skeleton className="mx-auto size-11 rounded-xl" />
+          <Skeleton className="mx-auto h-5 w-28 rounded-full" />
+          <Skeleton className="mx-auto h-6 w-48" />
+          <Skeleton className="mx-auto h-4 w-64 max-w-full" />
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="mx-auto h-9 w-36" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 function AuthenticationCallbackView() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,15 +64,6 @@ function AuthenticationCallbackView() {
     () => process.env.NEXT_PUBLIC_MAT_GALLERY ?? process.env.NEXT_PUBLIC_MAT_GALLERY_URL ?? "",
     [],
   );
-  const redirectTo = useMemo(() => {
-    const redirectParam = searchParams.get("redirect");
-
-    if (redirectParam && redirectParam.startsWith("/")) {
-      return redirectParam;
-    }
-
-    return "/";
-  }, [searchParams]);
   const authenticateByToken = useCallback(async () => {
     const token = searchParams.get("token")?.trim();
 
@@ -73,7 +85,7 @@ function AuthenticationCallbackView() {
 
       setStatus("success");
       window.setTimeout(() => {
-        router.replace(redirectTo);
+        router.replace("/");
         router.refresh();
       }, 700);
     } catch (error) {
@@ -81,7 +93,7 @@ function AuthenticationCallbackView() {
       setStatus("error");
       setErrorMessage(extractErrorMessage(error));
     }
-  }, [checkUserSession, redirectTo, router, searchParams]);
+  }, [checkUserSession, router, searchParams]);
 
   useEffect(() => {
     if (initializedRef.current) {
@@ -115,7 +127,11 @@ function AuthenticationCallbackView() {
 
         <CardContent className="space-y-4">
           {status === "checking" && (
-            <AppLoader label="Validating your session…" />
+            <div className="space-y-3 py-2" aria-hidden="true">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-9 w-36" />
+            </div>
           )}
 
           {status === "success" && (
@@ -158,7 +174,7 @@ function AuthenticationCallbackView() {
 }
 export default function AuthenticationPage() {
   return (
-    <Suspense fallback={<AppLoader label="Loading authentication…" variant="screen" />}>
+    <Suspense fallback={<AuthenticationLoadingSkeleton />}>
       <AuthenticationCallbackView />
     </Suspense>
   );

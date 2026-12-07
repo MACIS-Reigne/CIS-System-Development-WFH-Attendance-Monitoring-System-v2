@@ -33,18 +33,21 @@ class SystemMenuSeeder extends Seeder
             'basic_user' => [
                 'name' => 'Basic User',
                 'description' => 'Default role with standard navigation access.',
+                'landing_path' => '/attendance',
                 'is_default' => true,
                 'is_active' => true,
             ],
             'super_admin' => [
                 'name' => 'Super Admin',
                 'description' => 'Super administrator role with complete access control workspace access.',
+                'landing_path' => '/dashboard',
                 'is_default' => false,
                 'is_active' => true,
             ],
             'admin' => [
                 'name' => 'Admin',
                 'description' => 'Administrative role with elevated access control workspace access.',
+                'landing_path' => '/dashboard',
                 'is_default' => false,
                 'is_active' => true,
             ],
@@ -64,6 +67,7 @@ class SystemMenuSeeder extends Seeder
 
             $role->name = $definition['name'];
             $role->description = $definition['description'];
+            $role->landing_path ??= $definition['landing_path'];
             $role->is_default = $definition['is_default'];
             $role->is_active = $definition['is_active'];
             $role->deleted_at = null;

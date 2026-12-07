@@ -17,6 +17,8 @@ export async function fetchAttendanceLogs(
   search = "",
   sorting = { id: "date", desc: true },
   scope = "all",
+  dateFrom = "",
+  dateTo = "",
 ) {
   const response = await axios.get("/api/attendance/logs", {
     params: {
@@ -27,6 +29,8 @@ export async function fetchAttendanceLogs(
       sort_dir: sorting?.desc === false ? "asc" : "desc",
       scope,
       ...(department ? { department } : {}),
+      ...(dateFrom ? { date_from: dateFrom } : {}),
+      ...(dateTo ? { date_to: dateTo } : {}),
     },
   });
   return response.data.data;

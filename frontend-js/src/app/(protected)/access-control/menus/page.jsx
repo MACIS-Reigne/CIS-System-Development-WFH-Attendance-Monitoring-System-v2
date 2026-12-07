@@ -17,7 +17,7 @@ import { CustomModal } from "@/components/custom/CustomModal";
 import { DashboardCard } from "@/components/custom/DashboardCard";
 import { EmptyState } from "@/components/custom/EmptyState";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableSkeleton } from "@/components/custom/TableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -208,7 +208,9 @@ export default function MenuManagementPage() {
 
         <CardContent className="p-0">
           {isLoading ? (
-            <AppLoader label="Loading menus…" />
+            <div className="p-6">
+              <TableSkeleton columns={7} rows={6} />
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <Table>

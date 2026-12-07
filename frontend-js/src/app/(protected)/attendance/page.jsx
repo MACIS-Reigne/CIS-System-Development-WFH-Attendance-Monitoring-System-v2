@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Check, LogIn, LogOut } from "lucide-react";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { AttendancePageSkeleton } from "@/components/custom/PageSkeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -74,7 +74,7 @@ export default function AttendancePage() {
   }
 
   if (isLoading && !data) {
-    return <AppLoader label="Loading attendance…" variant="page" />;
+    return <AttendancePageSkeleton />;
   }
 
   const canTimeOut = Boolean(data?.can_time_out);

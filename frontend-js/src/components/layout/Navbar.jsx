@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, LogOut, Settings, User, Sun, Moon, Search } from "lucide-react";
+import { Menu, LogOut, Sun, Moon, Search } from "lucide-react";
 import { NotificationBell } from "./NotificationBell";
 import { cn } from "@/lib/utils";
 import { useSidebar } from "@/hooks/use-sidebar";
@@ -110,7 +110,7 @@ export default function Navbar({ onSearchClick }) {
 
         <NotificationBell />
 
-        {/* Profile dropdown */}
+        {/* Account dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-accent">
@@ -124,19 +124,6 @@ export default function Navbar({ onSearchClick }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/profile" className="flex items-center gap-2">
-                <User className="size-4" />
-                Profile
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/settings" className="flex items-center gap-2">
-                <Settings className="size-4" />
-                Settings
-              </Link>
-            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className={cn("flex items-center gap-2 text-destructive focus:text-destructive")}

@@ -7,11 +7,14 @@ namespace App\Http\Controllers;
 use App\Models\ApprovalList;
 use App\Models\User;
 use App\Services\ApprovalWorkflowService;
+use DateTimeImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -22,7 +25,19 @@ class ApprovalController extends Controller
         $validated = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'date_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'date_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'status' => ['sometimes', 'string', Rule::in(['all', '0', '1', '2', 'cancelled'])],
         ]);
+
+        if (($validated['date_from'] ?? null) !== null
+            && ($validated['date_to'] ?? null) !== null
+            && $validated['date_to'] < $validated['date_from']) {
+            throw ValidationException::withMessages([
+                'date_to' => 'The end date must be on or after the start date.',
+            ]);
+        }
 
         /** @var User|null $user */
         $user = $request->user();
@@ -38,6 +53,39 @@ class ApprovalController extends Controller
             $query->whereIn('empnum', $assignedNumbers);
         } else {
             $query->whereRaw('empnum IN (SELECT [value] FROM OPENJSON(?))', [json_encode($assignedNumbers, JSON_THROW_ON_ERROR)]);
+        }
+
+        $search = trim((string) ($validated['search'] ?? ''));
+        if ($search !== '') {
+            $query->where(function (Builder $matches) use ($search): void {
+                foreach (['transaction_id', 'empnum', 'name', 'purpose'] as $column) {
+                    $matches->orWhere($column, 'like', '%'.$search.'%');
+                }
+            });
+        }
+
+        if (! empty($validated['date_from']) || ! empty($validated['date_to'])) {
+            $matchingDates = ApprovalList::query()->select('transaction_id')->groupBy('transaction_id');
+            if (! empty($validated['date_from'])) {
+                $matchingDates->where('request_date', '>=', $validated['date_from']);
+            }
+            if (! empty($validated['date_to'])) {
+                $endExclusive = (new DateTimeImmutable($validated['date_to']))->modify('+1 day')->format('Y-m-d');
+                $matchingDates->where('request_date', '<', $endExclusive);
+            }
+            $query->whereIn('transaction_id', $matchingDates);
+        }
+
+        $status = $validated['status'] ?? 'all';
+        if ($status === 'cancelled') {
+            $query->where(static function (Builder $cancelled): void {
+                $cancelled->whereNull('status')->orWhere('isCancelled', true);
+            });
+        } elseif ($status !== 'all') {
+            $query->where('status', (int) $status)
+                ->where(static function (Builder $active): void {
+                    $active->whereNull('isCancelled')->orWhere('isCancelled', false);
+                });
         }
 
         $paginator = $query->orderByDesc('latest_transaction_date')

@@ -9,6 +9,7 @@
  * @property {string} key
  * @property {string} name
  * @property {string | null | undefined} [description]
+ * @property {string | null | undefined} [landing_path]
  */
 
 /**

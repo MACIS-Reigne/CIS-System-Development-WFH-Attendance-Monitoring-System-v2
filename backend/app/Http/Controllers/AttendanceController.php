@@ -46,10 +46,13 @@ class AttendanceController extends Controller
             'date' => $date,
             'timezone' => self::TIMEZONE,
             'approved' => $approvedRequests->isNotEmpty(),
-            'planned_hours' => $approvedRequests->map(static fn (WfhRequest $row): array => [
-                'time_in' => self::formatTime($row->request_time_in),
-                'time_out' => self::formatTime($row->request_time_out),
-            ])->values(),
+            'planned_hours' => $approvedRequests
+                ->map(static fn (WfhRequest $row): array => [
+                    'time_in' => self::formatTime($row->request_time_in),
+                    'time_out' => self::formatTime($row->request_time_out),
+                ])
+                ->unique(static fn (array $schedule): string => $schedule['time_in'].'|'.$schedule['time_out'])
+                ->values(),
             'time_in' => $timeIn === null ? null : self::formatTime($timeIn->time),
             'time_out' => $timeOut === null ? null : self::formatTime($timeOut->time),
             'can_time_in' => $approvedRequests->isNotEmpty() && $timeIn === null && $timeOut === null,
@@ -175,6 +178,8 @@ class AttendanceController extends Controller
     {
         $validated = $request->validate([
             'department' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'date_from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'date_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'scope' => ['sometimes', 'string', Rule::in(['all', 'mine'])],
@@ -186,6 +191,14 @@ class AttendanceController extends Controller
             'sort_dir' => ['sometimes', 'string', Rule::in(['asc', 'desc'])],
         ]);
 
+        if (($validated['date_from'] ?? null) !== null
+            && ($validated['date_to'] ?? null) !== null
+            && $validated['date_to'] < $validated['date_from']) {
+            throw ValidationException::withMessages([
+                'date_to' => 'The end date must be on or after the start date.',
+            ]);
+        }
+
         [$user, $employeeNo] = $this->authenticatedEmployee($request);
         $roles = $accessService->resolveRolesForUser($user);
         $isBasicUser = $roles->contains(static fn ($role): bool => $role->key === 'basic_user');
@@ -195,6 +208,13 @@ class AttendanceController extends Controller
 
         $query = AttendanceLog::query();
         $departments = [];
+
+        if (! empty($validated['date_from'])) {
+            $query->where('date', '>=', $validated['date_from']);
+        }
+        if (! empty($validated['date_to'])) {
+            $query->where('date', '<=', $validated['date_to']);
+        }
 
         if ($canViewAll) {
             $departments = AttendanceLog::query()

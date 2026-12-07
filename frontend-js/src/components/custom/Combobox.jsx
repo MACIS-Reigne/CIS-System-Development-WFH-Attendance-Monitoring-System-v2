@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ── Component ──────────────────────────────────────
 export function Combobox(props) {
@@ -67,7 +67,13 @@ export function Combobox(props) {
             />
             <CommandList>
               <CommandEmpty>
-                {loading ? <AppLoader label="Searching…" variant="inline" /> : emptyMessage}
+                {loading ? (
+                  <div className="space-y-2 p-2" aria-hidden="true">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-4/5" />
+                  </div>
+                ) : emptyMessage}
               </CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (

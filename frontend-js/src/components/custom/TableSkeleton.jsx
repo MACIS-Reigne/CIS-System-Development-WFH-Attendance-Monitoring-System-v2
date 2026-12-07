@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableCell, TableRow } from "@/components/ui/table";
 
 export function TableSkeleton({ columns = 5, rows = 6 }) {
   return (
@@ -19,4 +20,16 @@ export function TableSkeleton({ columns = 5, rows = 6 }) {
       ))}
     </div>
   );
+}
+
+export function TableRowsSkeleton({ columns = 5, rows = 6 }) {
+  return Array.from({ length: rows }).map((_, rowIndex) => (
+    <TableRow key={rowIndex} aria-hidden="true">
+      {Array.from({ length: columns }).map((__, columnIndex) => (
+        <TableCell key={columnIndex}>
+          <Skeleton className="h-4 w-3/4" />
+        </TableCell>
+      ))}
+    </TableRow>
+  ));
 }

@@ -48,8 +48,10 @@ export async function fetchCalendarSchedules({ from, to, department, mine }) {
   return response.data.data;
 }
 
-export async function fetchAssignedApprovals(page = 1) {
-  const response = await axios.get("/api/requests/approvals", { params: { page } });
+export async function fetchAssignedApprovals(page = 1, filters = {}) {
+  const response = await axios.get("/api/requests/approvals", {
+    params: { page, ...filters },
+  });
   return response.data.data;
 }
 

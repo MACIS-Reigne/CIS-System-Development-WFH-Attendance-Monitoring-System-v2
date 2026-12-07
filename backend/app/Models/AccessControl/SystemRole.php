@@ -19,6 +19,7 @@ class SystemRole extends Model
         'name',
         'key',
         'description',
+        'landing_path',
         'is_default',
         'is_active',
         'created_at',

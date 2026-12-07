@@ -7,7 +7,7 @@ export default function Dashboard() {
       <div>
         <h1 className="text-2xl font-bold">WFH Dashboard</h1>
         <p className="mt-1 text-muted-foreground">
-          Daily work from home and onsite staffing overview.
+          Daily work from home and onsite schedule overview.
         </p>
       </div>
       <RequestScheduleCalendar />

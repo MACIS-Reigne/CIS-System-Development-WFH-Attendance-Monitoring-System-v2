@@ -12,7 +12,7 @@ import {
   Users2,
 } from "lucide-react";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableSkeleton } from "@/components/custom/TableSkeleton";
 import { DashboardCard } from "@/components/custom/DashboardCard";
 import { EmptyState } from "@/components/custom/EmptyState";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -190,7 +190,9 @@ export default function UserAccessPage() {
 
         <CardContent className="p-0">
           {isLoading ? (
-            <AppLoader label="Loading users…" />
+            <div className="p-6">
+              <TableSkeleton columns={5} rows={6} />
+            </div>
           ) : (
             <>
               <Table>

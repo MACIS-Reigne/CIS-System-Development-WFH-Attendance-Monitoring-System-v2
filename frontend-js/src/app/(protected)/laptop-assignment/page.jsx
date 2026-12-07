@@ -5,7 +5,7 @@ import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { DataTable, SortableHeader } from "@/components/custom/DataTable";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableSkeleton } from "@/components/custom/TableSkeleton";
 import { Combobox } from "@/components/custom/Combobox";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -270,7 +270,7 @@ export default function LaptopAssignmentPage() {
           {error ? (
             <p role="alert" className="text-sm text-destructive">Unable to load laptop assignments. Please refresh the page.</p>
           ) : isLoading ? (
-            <AppLoader label="Loading assignments…" />
+            <TableSkeleton columns={columns.length} rows={6} />
           ) : (
             <div className="overflow-x-auto">
               <DataTable columns={columns} data={assignments} filterColumn="employee_name" filterPlaceholder="Search employee name…" />

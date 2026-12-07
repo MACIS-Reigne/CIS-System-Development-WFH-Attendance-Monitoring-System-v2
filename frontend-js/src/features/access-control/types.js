@@ -72,6 +72,7 @@
  * @property {string} name
  * @property {string} key
  * @property {string | null} description
+ * @property {string | null} landing_path
  * @property {boolean} is_default
  * @property {boolean} is_active
  * @property {number} users_count
@@ -83,6 +84,7 @@
  * @property {string} name
  * @property {string} key
  * @property {string | null} description
+ * @property {string | null} landing_path
  * @property {boolean} is_default
  * @property {boolean} is_active
  */

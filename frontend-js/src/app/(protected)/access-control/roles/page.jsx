@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MessageBox } from "@/components/custom/MessageBox";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { TableSkeleton } from "@/components/custom/TableSkeleton";
 import { CustomModal } from "@/components/custom/CustomModal";
 import { DashboardCard } from "@/components/custom/DashboardCard";
 import { EmptyState } from "@/components/custom/EmptyState";
@@ -43,11 +43,13 @@ import { useRoles } from "@/features/access-control/hooks";
 import { RoleFormDialog } from "./_components/RoleFormDialog";
 import { RoleMenusDialog } from "./_components/RoleMenusDialog";
 
+const EMPTY_ROLES = [];
+
 export default function RoleManagementPage() {
   const { hasPermission } = useAuthContext();
   const canManageRoles = hasPermission("manage_roles");
   const { data, error, isLoading, mutate } = useRoles(canManageRoles);
-  const roles = data?.roles ?? [];
+  const roles = data?.roles ?? EMPTY_ROLES;
   const menus = data?.menus ?? [];
   const [search, setSearch] = useState("");
   const [formTarget, setFormTarget] = useState(null);
@@ -175,13 +177,16 @@ export default function RoleManagementPage() {
 
         <CardContent className="p-0">
           {isLoading ? (
-            <AppLoader label="Loading roles…" />
+            <div className="p-6">
+              <TableSkeleton columns={6} rows={6} />
+            </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="pl-6">Role</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Landing Page</TableHead>
                   <TableHead className="text-center">Menus</TableHead>
                   <TableHead className="text-right">Users</TableHead>
                   <TableHead className="w-12" />
@@ -190,7 +195,7 @@ export default function RoleManagementPage() {
               <TableBody>
                 {filteredRoles.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="p-0">
+                    <TableCell colSpan={6} className="p-0">
                       <EmptyState
                         icon={Shield}
                         title={
@@ -237,6 +242,9 @@ export default function RoleManagementPage() {
                         {role.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {role.landing_path || "/dashboard (default)"}
+                    </TableCell>
                     <TableCell className="text-center">
                       <Badge variant="secondary">{role.menu_ids.length}</Badge>
                     </TableCell>
@@ -281,6 +289,7 @@ export default function RoleManagementPage() {
 
       <RoleFormDialog
         target={formTarget}
+        menus={menus}
         onClose={() => setFormTarget(null)}
         onSaved={() => mutate()}
       />

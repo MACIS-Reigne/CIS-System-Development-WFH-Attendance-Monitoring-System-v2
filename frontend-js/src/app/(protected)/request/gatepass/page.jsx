@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Download } from "lucide-react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { AppLoader } from "@/components/custom/AppLoader";
+import { GatepassSkeleton } from "@/components/custom/PageSkeletons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -122,7 +122,7 @@ export default function Gatepass() {
   }
 
   if (isLoading) {
-    return <AppLoader label="Loading gatepass…" variant="page" />;
+    return <GatepassSkeleton />;
   }
 
   if (error) {

@@ -2,18 +2,18 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { format, parse, parseISO } from "date-fns";
+import { format, parse, parseISO, startOfMonth } from "date-fns";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/custom/data-table/DataTableColumnHeader";
 import { DataTableToolbar } from "@/components/custom/data-table/DataTableToolbar";
 import { EmptyState } from "@/components/custom/EmptyState";
 import { MessageBox } from "@/components/custom/MessageBox";
 import { TableSkeleton } from "@/components/custom/TableSkeleton";
-import { AppLoader } from "@/components/custom/AppLoader";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateRangePicker, defaultDateRangePresets } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -52,6 +52,11 @@ const STATUS_DISPLAY = {
     className: "bg-destructive/10 text-destructive border-destructive/30",
   },
 };
+
+function currentMonthRange() {
+  const to = new Date();
+  return { from: startOfMonth(to), to };
+}
 
 function statusLabel(value) {
   return STATUS_DISPLAY[String(value)]?.label ?? `Status ${value}`;
@@ -111,14 +116,25 @@ export default function RequestList() {
   const [selectedScope, setSelectedScope] = useState(null);
   const scope = selectedScope ?? defaultScope;
   const [search, setSearch] = useState("");
+  const [dateRange, setDateRange] = useState(currentMonthRange);
   const [department, setDepartment] = useState("all");
   const [sorting, setSorting] = useState([{ id: "transaction_date", desc: true }]);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
   const [columnVisibility, setColumnVisibility] = useState({});
+  const dateFilters = JSON.stringify(
+    dateRange?.from
+      ? {
+          request_date: {
+            from: format(dateRange.from, "yyyy-MM-dd"),
+            ...(dateRange.to ? { to: format(dateRange.to, "yyyy-MM-dd") } : {}),
+          },
+        }
+      : {},
+  );
 
   const { data, error, isLoading, mutate } = useWfhRequests(
     search,
-    "{}",
+    dateFilters,
     sorting[0],
     pagination.pageIndex + 1,
     pagination.pageSize,
@@ -218,8 +234,9 @@ export default function RequestList() {
               globalFilter={search}
               searchPlaceholder="Search requests..."
               hasActiveFilters={
-                canFilterDepartments &&
-                (scope !== defaultScope || (scope === "all" && department !== "all"))
+                Boolean(dateRange?.from) ||
+                (canFilterDepartments &&
+                  (scope !== defaultScope || (scope === "all" && department !== "all")))
               }
               onGlobalFilterChange={(value) => {
                 setSearch(value);
@@ -227,11 +244,23 @@ export default function RequestList() {
               }}
               onReset={() => {
                 setSearch("");
+                setDateRange(currentMonthRange());
                 setDepartment("all");
                 setSelectedScope(null);
                 setPagination((current) => ({ ...current, pageIndex: 0 }));
               }}
             >
+              <DateRangePicker
+                value={dateRange}
+                onChange={(range) => {
+                  setDateRange(range);
+                  setPagination((current) => ({ ...current, pageIndex: 0 }));
+                }}
+                placeholder="Filter by request date"
+                presets={defaultDateRangePresets}
+                numberOfMonths={1}
+                className="h-8 w-[260px]"
+              />
               {canFilterDepartments && (
                 <Select
                   value={scope}
@@ -283,7 +312,7 @@ export default function RequestList() {
           </div>
           {error ? null : busy ? (
             <div className="p-6">
-               <AppLoader label="Loading requests" />
+              <TableSkeleton columns={columns.length} rows={8} />
             </div>
           ) : (
             <Table className="min-w-max">

@@ -4,6 +4,7 @@ import { useSidebar } from "@/hooks/use-sidebar";
 import Sidebar from "./sidebar/Sidebar";
 import Navbar from "./Navbar";
 import CommandPalette from "@/components/custom/CommandPalette";
+import { PageSkeleton } from "@/components/custom/PageSkeletons";
 const SIDEBAR_WIDTH = 260;
 const SIDEBAR_COLLAPSED_WIDTH = 80;
 
@@ -39,11 +40,7 @@ export default function Shell({ children }) {
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
           <Suspense
-            fallback={
-              <div className="flex items-center justify-center p-12">
-                <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              </div>
-            }
+            fallback={<PageSkeleton />}
           >
             {children}
           </Suspense>

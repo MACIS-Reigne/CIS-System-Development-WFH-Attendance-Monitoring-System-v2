@@ -8,14 +8,34 @@ export function useTodayAttendance() {
   });
 }
 
-export function useAttendanceLogs(page, perPage, department, search, sorting, scope = "all") {
+export function useAttendanceLogs(
+  page,
+  perPage,
+  department,
+  search,
+  sorting,
+  scope = "all",
+  dateFrom = "",
+  dateTo = "",
+) {
   return useSWR(
-    ["/api/attendance/logs", page, perPage, department, search, sorting?.id, sorting?.desc, scope],
-    ([, currentPage, pageSize, selectedDepartment, query, sortBy, sortDesc, selectedScope]) =>
+    [
+      "/api/attendance/logs",
+      page,
+      perPage,
+      department,
+      search,
+      sorting?.id,
+      sorting?.desc,
+      scope,
+      dateFrom,
+      dateTo,
+    ],
+    ([, currentPage, pageSize, selectedDepartment, query, sortBy, sortDesc, selectedScope, from, to]) =>
       fetchAttendanceLogs(currentPage, pageSize, selectedDepartment, query, {
         id: sortBy,
         desc: sortDesc,
-      }, selectedScope),
+      }, selectedScope, from, to),
     { keepPreviousData: true },
   );
 }

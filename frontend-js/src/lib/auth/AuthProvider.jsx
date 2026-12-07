@@ -32,6 +32,7 @@ function normalizeRole(value) {
     key: String(value.key ?? ""),
     name: String(value.name ?? ""),
     description: typeof value.description === "string" ? value.description : null,
+    landing_path: typeof value.landing_path === "string" ? value.landing_path : null,
   };
 }
 function normalizeAuthPayload(payload) {
