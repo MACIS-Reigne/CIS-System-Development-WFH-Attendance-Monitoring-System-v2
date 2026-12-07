@@ -1,0 +1,61 @@
+version: "3"
+rpc:
+  listen: "tcp://127.0.0.1:6001"
+
+server:
+  command: "php vendor/bin/rr-worker start"
+
+service:
+  wfh-socket-server:
+    command: "node --env-file=../socket-server/.env ../socket-server/server.js"
+    process_num: 1
+    exec_timeout: 0s
+    remain_after_exit: true
+    restart_sec: 3
+    timeout_stop_sec: 10
+    service_name_in_log: true
+
+http:
+  address: 127.0.0.1:4620
+  middleware: ["static", "headers", "gzip"]
+  pool:
+    debug: true
+    supervisor:
+      exec_ttl: 60s
+  headers:
+    response:
+      X-Powered-By: "RoadRunner"
+  static:
+    dir: "public"
+    forbid: [".php"]
+
+# version: '3'
+# rpc:
+#   listen: 'tcp://127.0.0.1:4209'
+
+# server:
+#   command: 'php ../../TrainingSystem/backend/vendor/bin/rr-worker start'
+
+# http:
+#   # address: 0.0.0.0:8085
+#   ssl:
+#     cert: 'C:/Application/Key/1.100.crt'
+#     key: 'C:/Application/Key/1.100.key'    
+#     address: :4201
+#   middleware: [ "static", "headers", "gzip", "http_metrics" ]
+#   pool:
+#     num_workers: 6
+#     max_jobs: 1000 # feel free to change this
+#     supervisor:
+#       exec_ttl: 60s
+#   headers:
+#     response:
+#       X-Powered-By: "Road Runner"
+#   static:
+#     dir: "public"
+#     forbid: [ ".php" ]
+#     request:
+#       - input: "/files"
+#       - input: "/uploads"
+# metrics:
+#   address: :4208  

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1180" role="img" aria-labelledby="title desc">
+  <title id="title">WFH Monitoring System v2 process flow</title>
+  <desc id="desc">Flow from MAT Gallery sign-in through WFH request validation, two supervisor approvals, attendance and gatepass, with notification delivery.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58727f"/></marker>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#173447}.title{font-size:31px;font-weight:700}.subtitle{font-size:15px;fill:#607985}.lane-title{font-size:17px;font-weight:700;letter-spacing:1px;fill:#326c70}.label{font-size:14px;font-weight:700}.small{font-size:12px;fill:#496473}.tiny{font-size:11px;fill:#617783}.node{fill:#fff;stroke:#bed0d5;stroke-width:2}.teal{fill:#eaf6f2;stroke:#76b7a8}.blue{fill:#eef3fb;stroke:#91a8c8}.gold{fill:#fff6e8;stroke:#d9b779}.db{fill:#edf4f7;stroke:#8aa9b7;stroke-width:2}.decision{fill:#fff8e9;stroke:#d4ad68;stroke-width:2}.line{fill:none;stroke:#58727f;stroke-width:2.4;marker-end:url(#arrow)}.line-soft{fill:none;stroke:#93aab1;stroke-width:2;stroke-dasharray:7 6;marker-end:url(#arrow)}.yes{font-size:12px;font-weight:700;fill:#16816f}.no{font-size:12px;font-weight:700;fill:#ad6b28}
+    </style>
+  </defs>
+  <rect width="1600" height="1180" rx="24" fill="#f5f8f8"/>
+  <text x="56" y="62" class="title">WFH Monitoring System v2</text>
+  <text x="56" y="91" class="subtitle">End-to-end process · MAT Gallery SSO · Laravel API · SQL Server · Socket.IO</text>
+
+  <!-- Identity -->
+  <rect x="40" y="120" width="1520" height="160" rx="16" fill="#edf5f6" stroke="#d1e1e4"/>
+  <text x="64" y="153" class="lane-title">1 · IDENTITY &amp; ACCESS</text>
+  <rect x="80" y="178" width="190" height="64" rx="11" class="node"/><text x="175" y="204" text-anchor="middle" class="label">Open Next.js</text><text x="175" y="224" text-anchor="middle" class="small">Check stored MAT token</text>
+  <path d="M270 210H330" class="line"/>
+  <polygon points="390,174 450,210 390,246 330,210" class="decision"/><text x="390" y="206" text-anchor="middle" class="small">Usable</text><text x="390" y="222" text-anchor="middle" class="small">token?</text>
+  <path d="M450 210H520" class="line"/><text x="477" y="198" class="no">No</text>
+  <rect x="520" y="178" width="230" height="64" rx="11" class="node blue"/><text x="635" y="204" text-anchor="middle" class="label">MAT Gallery sign-in</text><text x="635" y="224" text-anchor="middle" class="small">Return to /auth/verify</text>
+  <path d="M750 210H820" class="line"/>
+  <rect x="820" y="178" width="250" height="64" rx="11" class="node teal"/><text x="945" y="204" text-anchor="middle" class="label">Laravel verifies identity</text><text x="945" y="224" text-anchor="middle" class="small">Token + vw_accounts match</text>
+  <path d="M1070 210H1130" class="line"/>
+  <polygon points="1190,174 1250,210 1190,246 1130,210" class="decision"/><text x="1190" y="206" text-anchor="middle" class="small">Account</text><text x="1190" y="222" text-anchor="middle" class="small">valid?</text>
+  <path d="M1250 210H1320" class="line"/><text x="1275" y="198" class="yes">Yes</text>
+  <rect x="1320" y="178" width="205" height="64" rx="11" class="node teal"/><text x="1422" y="204" text-anchor="middle" class="label">Load profile &amp; access</text><text x="1422" y="224" text-anchor="middle" class="small">Roles, permissions, menu</text>
+  <path d="M390 246V270H945V244" class="line"/><text x="460" y="266" class="yes">Yes · reuse token</text>
+  <path d="M1190 246V263H635V244" class="line-soft"/><text x="1050" y="260" class="no">No · return to sign-in</text>
+  <path d="M1422 242V292H190V365" class="line"/>
+
+  <!-- Request -->
+  <rect x="40" y="300" width="1520" height="205" rx="16" fill="#eff7f3" stroke="#d1e6dc"/>
+  <text x="64" y="334" class="lane-title">2 · REQUEST SUBMISSION</text>
+  <rect x="80" y="365" width="220" height="74" rx="11" class="node"/><text x="190" y="393" text-anchor="middle" class="label">Employee enters request</text><text x="190" y="415" text-anchor="middle" class="small">Purpose + dated schedules</text>
+  <path d="M300 402H365" class="line"/>
+  <rect x="365" y="365" width="235" height="74" rx="11" class="node teal"/><text x="482" y="393" text-anchor="middle" class="label">Validate request</text><text x="482" y="415" text-anchor="middle" class="small">Dates, times, supervisor</text>
+  <path d="M600 402H660" class="line"/>
+  <polygon points="720,361 780,402 720,443 660,402" class="decision"/><text x="720" y="398" text-anchor="middle" class="small">Valid &amp;</text><text x="720" y="414" text-anchor="middle" class="small">approver found?</text>
+  <path d="M780 402H855" class="line"/><text x="807" y="390" class="yes">Yes</text>
+  <path d="M720 443V475H482V440" class="line-soft"/><text x="590" y="471" class="no">No · show validation error</text>
+  <path d="M855 402H900" class="line"/>
+  <rect x="900" y="365" width="290" height="74" rx="11" class="db"/><text x="1045" y="393" text-anchor="middle" class="label">Save request rows</text><text x="1045" y="415" text-anchor="middle" class="small">One per date · shared transaction · status 0</text>
+  <path d="M1190 402H1255" class="line"/>
+  <rect x="1255" y="365" width="260" height="74" rx="11" class="node gold"/><text x="1385" y="393" text-anchor="middle" class="label">Notify direct supervisor</text><text x="1385" y="415" text-anchor="middle" class="small">Inbox record saved in SQL</text>
+  <path d="M1385 439V574H185V594" class="line"/>
+
+  <!-- Approval -->
+  <rect x="40" y="525" width="1520" height="240" rx="16" fill="#f0f3f9" stroke="#d5deed"/>
+  <text x="64" y="559" class="lane-title">3 · TWO-LEVEL APPROVAL</text>
+  <rect x="80" y="594" width="210" height="76" rx="11" class="node blue"/><text x="185" y="623" text-anchor="middle" class="label">Level 1 · Direct supervisor</text><text x="185" y="646" text-anchor="middle" class="small">Approve assigned request</text>
+  <path d="M290 632H350" class="line"/>
+  <polygon points="410,587 475,632 410,677 345,632" class="decision"/><text x="410" y="628" text-anchor="middle" class="small">Assigned +</text><text x="410" y="644" text-anchor="middle" class="small">status 0?</text>
+  <path d="M475 632H535" class="line"/><text x="496" y="620" class="yes">Yes</text>
+  <rect x="535" y="594" width="220" height="76" rx="11" class="db"/><text x="645" y="623" text-anchor="middle" class="label">Lock &amp; update all rows</text><text x="645" y="646" text-anchor="middle" class="small">Status 0 → 1 · notify requester</text>
+  <path d="M755 632H815" class="line"/>
+  <rect x="815" y="594" width="220" height="76" rx="11" class="node blue"/><text x="925" y="623" text-anchor="middle" class="label">Level 2 · Second supervisor</text><text x="925" y="646" text-anchor="middle" class="small">Approve assigned request</text>
+  <path d="M1035 632H1095" class="line"/>
+  <polygon points="1155,587 1220,632 1155,677 1090,632" class="decision"/><text x="1155" y="628" text-anchor="middle" class="small">Assigned +</text><text x="1155" y="644" text-anchor="middle" class="small">status 1?</text>
+  <path d="M1220 632H1280" class="line"/><text x="1240" y="620" class="yes">Yes</text>
+  <rect x="1280" y="594" width="230" height="76" rx="11" class="db"/><text x="1395" y="623" text-anchor="middle" class="label">Lock &amp; update all rows</text><text x="1395" y="646" text-anchor="middle" class="small">Status 1 → 2 · notify requester</text>
+  <path d="M1395 670V780H30V889H80" class="line"/>
+  <path d="M410 677V721H185V672" class="line-soft"/><text x="251" y="716" class="no">No · 403 / 409; no update</text>
+  <path d="M1155 677V741H925V672" class="line-soft"/><text x="976" y="736" class="no">No · 403 / 409; no update</text>
+  <text x="64" y="754" class="tiny">Approvals run in SQL transactions; assignment, cancellation state, and current status are rechecked while rows are locked.</text>
+
+  <!-- Workday -->
+  <rect x="40" y="785" width="1520" height="190" rx="16" fill="#f4f7f8" stroke="#d6e0e3"/>
+  <text x="64" y="819" class="lane-title">4 · APPROVED WORKDAY</text>
+  <rect x="80" y="850" width="250" height="78" rx="11" class="node teal"/><text x="205" y="879" text-anchor="middle" class="label">Approved, uncancelled date</text><text x="205" y="903" text-anchor="middle" class="small">Status 2 · Asia/Manila date</text>
+  <path d="M330 889H410" class="line"/>
+  <rect x="410" y="842" width="475" height="94" rx="12" class="node"/><text x="647" y="869" text-anchor="middle" class="label">Daily attendance</text><text x="647" y="893" text-anchor="middle" class="small">Time in if no punch exists → time out after time in</text><text x="647" y="914" text-anchor="middle" class="small">Time out requires accomplishments · save to attendance_log</text>
+  <path d="M330 889H360V953H965V889H1000" class="line"/>
+  <rect x="1000" y="842" width="480" height="94" rx="12" class="node blue"/><text x="1240" y="869" text-anchor="middle" class="label">Weekly gatepass</text><text x="1240" y="893" text-anchor="middle" class="small">Approved dates this Monday–Sunday week + laptop assignments</text><text x="1240" y="914" text-anchor="middle" class="small">Browser exports PDF or image · otherwise gatepass is null</text>
+
+  <!-- Notification -->
+  <rect x="40" y="995" width="1520" height="145" rx="16" fill="#f1f1f8" stroke="#d9d9e9"/>
+  <text x="64" y="1029" class="lane-title">NOTIFICATION DELIVERY · BRANCH AFTER SUBMISSION &amp; EACH APPROVAL</text>
+  <rect x="80" y="1050" width="250" height="58" rx="10" class="db"/><text x="205" y="1075" text-anchor="middle" class="label">SQL inbox record</text><text x="205" y="1094" text-anchor="middle" class="small">Durable source of truth</text>
+  <path d="M330 1079H435" class="line"/>
+  <rect x="435" y="1050" width="250" height="58" rx="10" class="node gold"/><text x="560" y="1075" text-anchor="middle" class="label">After commit · Laravel</text><text x="560" y="1094" text-anchor="middle" class="small">POST notification ID</text>
+  <path d="M685 1079H790" class="line"/>
+  <rect x="790" y="1050" width="250" height="58" rx="10" class="node blue"/><text x="915" y="1075" text-anchor="middle" class="label">Socket.IO</text><text x="915" y="1094" text-anchor="middle" class="small">Signal verified employee room</text>
+  <path d="M1040 1079H1145" class="line"/>
+  <rect x="1145" y="1050" width="260" height="58" rx="10" class="node teal"/><text x="1275" y="1075" text-anchor="middle" class="label">Browser refetches inbox</text><text x="1275" y="1094" text-anchor="middle" class="small">GET /api/notifications</text>
+  <path d="M205 1108V1122H1275V1109" class="line-soft"/><text x="700" y="1135" class="tiny">Fallback: bell polls every 30 seconds · failed live publish does not undo committed work</text>
+</svg>

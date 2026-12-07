@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="End-to-end system process flow for WFH Monitoring System v2, from sign in to approvals, attendance, gatepass, and notifications." />
+    <title>System Process Flow · WFH Monitoring System v2</title>
+    <link rel="stylesheet" href="ARCHITECTURE.css" />
+    <link rel="stylesheet" href="PROCESS_FLOW.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <div class="site-shell">
+      <header class="hero flow-hero">
+        <div class="hero-inner">
+          <div class="brand-line"><span class="brand-mark" aria-hidden="true">W</span><span>WFH Monitoring System v2</span></div>
+          <div class="hero-copy">
+            <p class="eyebrow">Technical reference <span class="eyebrow-line" aria-hidden="true"></span> From sign in to workday</p>
+            <h1>System<br /><span>Process Flow</span></h1>
+            <p class="hero-summary">Follow a WFH request through identity checks, two approval levels, attendance, gatepass creation, and notification delivery.</p>
+          </div>
+          <div class="hero-meta" aria-label="Process summary"><span><strong>04</strong> process phases</span><span><strong>02</strong> approval levels</span><span><strong>01</strong> durable notification inbox</span></div>
+        </div>
+      </header>
+
+      <div class="page-grid">
+        <aside class="sidebar" aria-label="Page navigation">
+          <nav><p class="nav-heading">On this page</p><a href="#overview">01 <span>Flow overview</span></a><a href="#identity">02 <span>Identity</span></a><a href="#request">03 <span>Request</span></a><a href="#approval">04 <span>Approvals</span></a><a href="#workday">05 <span>Workday</span></a><a href="#notifications">06 <span>Notifications</span></a><a href="#rules">07 <span>Decision rules</span></a></nav>
+          <div class="side-note"><span class="note-icon" aria-hidden="true">i</span><p>This flow documents the behavior implemented in the repository.</p></div>
+          <a class="source-link" href="ARCHITECTURE.html">View system architecture <span aria-hidden="true">↗</span></a>
+          <p class="side-source"><a href="PROCESS_FLOW.md">View Markdown source ↗</a></p>
+          <p class="side-source"><a href="ERD.html">View ERD ↗</a></p>
+        </aside>
+
+        <main id="content">
+          <section id="overview" class="section" aria-labelledby="overview-title">
+            <div class="section-heading"><span class="section-index">01 / Journey</span><h2 id="overview-title">Flow overview</h2><p>The request moves through four phases. Each phase is a gate for the next.</p></div>
+            <div class="overview-strip" aria-label="Process phases: identity, request, approval, workday">
+              <a href="#identity"><span>01</span><strong>Identity</strong><small>Verify token &amp; account</small></a>
+              <a href="#request"><span>02</span><strong>Request</strong><small>Save dated schedule</small></a>
+              <a href="#approval"><span>03</span><strong>Approval</strong><small>Supervisor levels 1 &amp; 2</small></a>
+              <a href="#workday"><span>04</span><strong>Workday</strong><small>Attendance &amp; gatepass</small></a>
+            </div>
+            <div class="overview-note"><span class="overview-note-symbol" aria-hidden="true">●</span><p>Notifications branch off request submission and each completed approval. The record is saved in SQL Server before Socket.IO sends a browser refresh hint.</p></div>
+            <figure class="flow-diagram"><img src="PROCESS_FLOW.svg" alt="System flowchart showing authentication, WFH request validation, two supervisor approvals, attendance and gatepass, and notification delivery." /><figcaption>End-to-end process flow. Open the SVG directly to zoom or save it.</figcaption></figure>
+          </section>
+
+          <section id="identity" class="section" aria-labelledby="identity-title">
+            <div class="section-heading"><span class="section-index">02 / Access</span><h2 id="identity-title">Identity &amp; access</h2><p>The browser needs a valid MAT token and a matching account before loading protected data.</p></div>
+            <div class="stage-card stage-identity"><div class="stage-top"><span class="stage-tag">MAT Gallery + Laravel</span><span class="stage-status">Entry gate</span></div>
+              <ol class="flow-rail" aria-label="Authentication steps">
+                <li class="rail-step"><span class="rail-index">1 / Browser</span><strong>Open frontend</strong><p>Load Next.js. Check the locally stored token.</p></li>
+                <li class="rail-step"><span class="rail-index">2 / MAT Gallery</span><strong>Sign in if needed</strong><p>Return to <code>/auth/verify</code> with a token.</p></li>
+                <li class="rail-step"><span class="rail-index">3 / Laravel API</span><strong>Verify identity</strong><p>Validate the token and match its employee number to <code>vw_accounts</code>.</p></li>
+                <li class="rail-step"><span class="rail-index">4 / Frontend</span><strong>Load access</strong><p><code>GET /api/auth/user</code> returns profile, roles, permissions, and sidebar.</p></li>
+              </ol>
+              <div class="branch-note"><span class="branch-label">If invalid</span><p>Protected API access fails and the browser returns to MAT Gallery sign in.</p></div>
+            </div>
+            <p class="section-sources">Implementation: <a href="backend/app/Providers/MatAuthenticationProvider.php">MAT guard</a> · <a href="backend/app/Services/AccessControl/UserAccessService.php">user access</a> · <a href="frontend-js/src/app/auth/verify/page.jsx">callback page</a></p>
+          </section>
+
+          <section id="request" class="section" aria-labelledby="request-title">
+            <div class="section-heading"><span class="section-index">03 / Submission</span><h2 id="request-title">Create a WFH request</h2><p>One request may cover multiple dates. All dates share one transaction ID and approval status.</p></div>
+            <div class="stage-card stage-request"><div class="stage-top"><span class="stage-tag">Employee + Laravel API</span><span class="stage-status">Status 0</span></div>
+              <ol class="flow-rail" aria-label="WFH request submission steps">
+                <li class="rail-step"><span class="rail-index">1 / Employee</span><strong>Enter request</strong><p>Provide a purpose and dated start/end schedules.</p></li>
+                <li class="rail-step"><span class="rail-index">2 / API decision</span><strong>Validate</strong><p>Check dates, times, purpose, and the first approver from MAT Employees.</p></li>
+                <li class="rail-step"><span class="rail-index">3 / SQL transaction</span><strong>Save rows</strong><p>Insert one <code>wfh_request_list</code> row per date, all at status <code>0</code>.</p></li>
+                <li class="rail-step"><span class="rail-index">4 / Notification</span><strong>Alert approver</strong><p>Store one first-approver inbox record; publish its ID after commit.</p></li>
+              </ol>
+              <div class="branch-note"><span class="branch-label">If invalid</span><p>Submission returns a validation error. A request cannot be saved without a first approver.</p></div>
+            </div>
+            <p class="section-sources">Implementation: <a href="backend/app/Http/Controllers/WfhRequestController.php">request controller</a> · <a href="backend/app/Services/WfhTransactionIdGenerator.php">transaction ID generator</a></p>
+          </section>
+
+          <section id="approval" class="section" aria-labelledby="approval-title">
+            <div class="section-heading"><span class="section-index">04 / Review</span><h2 id="approval-title">Two-level approval</h2><p>Each approver sees assigned requests in the approval list. Laravel rechecks assignment and status when they act.</p></div>
+            <div class="approval-pair">
+              <article class="approval-card"><div class="approval-head"><span class="approval-badge">L1</span><span class="approval-arrow" aria-hidden="true">0 → 1</span></div><h3>Direct supervisor</h3><ol><li>Open assigned approval list.</li><li>API confirms actor is the direct supervisor and all request rows are uncancelled at status <code>0</code>.</li><li>SQL transaction locks and advances all rows to <code>1</code>.</li><li>Save one notification for the requester.</li></ol></article>
+              <article class="approval-card"><div class="approval-head"><span class="approval-badge">L2</span><span class="approval-arrow" aria-hidden="true">1 → 2</span></div><h3>Supervisor's supervisor</h3><ol><li>Open assigned approval list.</li><li>API confirms actor is the second approver and all rows are uncancelled at status <code>1</code>.</li><li>SQL transaction locks and advances all rows to <code>2</code>.</li><li>Save one notification for the requester.</li></ol></article>
+            </div>
+            <div class="branch-note approval-branch"><span class="branch-label">Blocked approval</span><p>An unassigned actor gets <code>403</code>. Duplicate, pending, cancelled, or changed requests get <code>409</code>. Bulk approval applies the same workflow item by item and returns separate success and failure lists.</p></div>
+            <div class="process-callout"><strong>Notification detail</strong><p>The first approver receives an inbox record when the request is submitted. After level 1 and level 2, the requester receives the record. The current workflow does not create a separate level-2 approver notification after level 1; that approver finds the request in their approval list.</p></div>
+            <p class="section-sources">Implementation: <a href="backend/app/Services/ApprovalWorkflowService.php">approval workflow</a> · <a href="backend/app/Http/Controllers/ApprovalController.php">approval endpoints</a></p>
+          </section>
+
+          <section id="workday" class="section" aria-labelledby="workday-title">
+            <div class="section-heading"><span class="section-index">05 / Approved request</span><h2 id="workday-title">Attendance &amp; gatepass</h2><p>Starting attendance and generating a gatepass require fully approved, uncancelled WFH dates. They use the <code>Asia/Manila</code> calendar.</p></div>
+            <div class="workday-grid">
+              <article class="workday-card"><div class="workday-icon" aria-hidden="true">01</div><h3>Daily attendance</h3><div class="mini-flow"><span>Approved today?</span><i aria-hidden="true">↓</i><span>Time in</span><i aria-hidden="true">↓</i><span>Time out + accomplishments</span></div><p>Time in requires no existing punch today. Time out requires a prior time in and no prior time out. Both write to <code>attendance_log</code>.</p><div class="mini-note">An existing time in can still be completed if the request was later cancelled.</div></article>
+              <article class="workday-card"><div class="workday-icon" aria-hidden="true">02</div><h3>Weekly gatepass</h3><div class="mini-flow"><span>Approved dates this week?</span><i aria-hidden="true">↓</i><span>Assemble schedules + assigned laptops</span><i aria-hidden="true">↓</i><span>Export PDF or image</span></div><p>The API returns <code>gatepass: null</code> when no approved WFH dates fall in the current Monday–Sunday week.</p></article>
+            </div>
+            <p class="section-sources">Implementation: <a href="backend/app/Http/Controllers/AttendanceController.php">attendance controller</a> · <a href="backend/app/Http/Controllers/GatepassController.php">gatepass controller</a> · <a href="frontend-js/src/features/requests/gatepass-export.js">browser export</a></p>
+          </section>
+
+          <section id="notifications" class="section" aria-labelledby="notifications-title">
+            <div class="section-heading"><span class="section-index">06 / Delivery</span><h2 id="notifications-title">Notification flow</h2><p>The inbox record is durable. The live service only tells the browser to refresh it.</p></div>
+            <div class="stage-card stage-notification"><ol class="flow-rail" aria-label="Notification delivery steps"><li class="rail-step"><span class="rail-index">1 / SQL Server</span><strong>Save record</strong><p>Insert one notification in the same transaction as submission or approval.</p></li><li class="rail-step"><span class="rail-index">2 / Laravel</span><strong>After commit</strong><p>POST the notification ID to Socket.IO using a server-side secret.</p></li><li class="rail-step"><span class="rail-index">3 / Socket.IO</span><strong>Send hint</strong><p>Emit only to the verified employee-number room.</p></li><li class="rail-step"><span class="rail-index">4 / Browser</span><strong>Refetch inbox</strong><p>GET <code>/api/notifications</code> and update the bell.</p></li></ol><div class="branch-note"><span class="branch-label">Fallback</span><p>If live publishing or the socket connection fails, the notification remains saved and the bell polls every 30 seconds.</p></div></div>
+            <p class="section-sources">Implementation: <a href="backend/app/Services/ApprovalNotificationPublisher.php">publisher</a> · <a href="socket-server/server.js">Socket.IO service</a> · <a href="frontend-js/src/components/layout/NotificationBell.jsx">notification bell</a></p>
+          </section>
+
+          <section id="rules" class="section" aria-labelledby="rules-title"><div class="section-heading"><span class="section-index">07 / Controls</span><h2 id="rules-title">Decision rules at a glance</h2><p>These checks determine whether the process advances.</p></div><div class="table-wrap"><table><thead><tr><th scope="col">Gate</th><th scope="col">Condition</th><th scope="col">If the condition fails</th></tr></thead><tbody>
+            <tr><td><strong>Authentication</strong></td><td>Valid MAT token plus matching employee account</td><td>Return to sign in or deny API access</td></tr>
+            <tr><td><strong>Request</strong></td><td>Valid purpose and dated schedules; first approver assigned</td><td>Show validation error; save no request</td></tr>
+            <tr><td><strong>Level 1</strong></td><td>Direct supervisor, uncancelled request at status <code>0</code></td><td><code>403</code> or <code>409</code>; no status change</td></tr>
+            <tr><td><strong>Level 2</strong></td><td>Second supervisor, uncancelled request at status <code>1</code></td><td><code>403</code> or <code>409</code>; no status change</td></tr>
+            <tr><td><strong>Time in</strong></td><td>Status <code>2</code> request for today and no prior punch</td><td>Time in unavailable</td></tr>
+            <tr><td><strong>Gatepass</strong></td><td>Status <code>2</code> request in the current week</td><td>Return <code>gatepass: null</code></td></tr>
+          </tbody></table></div><div class="admin-note"><strong>Administrative paths</strong><p><code>manage_roles</code> gates role, menu, user-access, and rule management. <code>manage_laptop_assignments</code> gates laptop administration. Request and attendance list scopes are enforced by the API according to the authenticated user and resolved role.</p><a href="backend/routes/api.php">See API routes ↗</a></div></section>
+          <footer class="page-footer"><span>WFH Monitoring System v2 · System process flow</span><a href="#overview">Back to top ↑</a></footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

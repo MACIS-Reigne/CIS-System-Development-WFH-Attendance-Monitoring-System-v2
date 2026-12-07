@@ -1,0 +1,19 @@
+{
+  "/(protected)/access-control/menus/page": "app/(protected)/access-control/menus/page.js",
+  "/(protected)/access-control/role-assignment-rules/page": "app/(protected)/access-control/role-assignment-rules/page.js",
+  "/(protected)/access-control/roles/page": "app/(protected)/access-control/roles/page.js",
+  "/(protected)/access-control/users/page": "app/(protected)/access-control/users/page.js",
+  "/(protected)/attendance/logs/page": "app/(protected)/attendance/logs/page.js",
+  "/(protected)/attendance/page": "app/(protected)/attendance/page.js",
+  "/(protected)/dashboard/page": "app/(protected)/dashboard/page.js",
+  "/(protected)/laptop-assignment/page": "app/(protected)/laptop-assignment/page.js",
+  "/(protected)/request/approvals/page": "app/(protected)/request/approvals/page.js",
+  "/(protected)/request/create/page": "app/(protected)/request/create/page.js",
+  "/(protected)/request/gatepass/page": "app/(protected)/request/gatepass/page.js",
+  "/(protected)/request/page": "app/(protected)/request/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/auth/verify/page": "app/auth/verify/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/page": "app/page.js"
+}

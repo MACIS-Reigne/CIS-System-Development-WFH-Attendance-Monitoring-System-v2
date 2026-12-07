@@ -1,0 +1,19 @@
+{
+  "/(protected)/access-control/menus/page": "/access-control/menus",
+  "/(protected)/access-control/role-assignment-rules/page": "/access-control/role-assignment-rules",
+  "/(protected)/access-control/roles/page": "/access-control/roles",
+  "/(protected)/access-control/users/page": "/access-control/users",
+  "/(protected)/attendance/logs/page": "/attendance/logs",
+  "/(protected)/attendance/page": "/attendance",
+  "/(protected)/dashboard/page": "/dashboard",
+  "/(protected)/laptop-assignment/page": "/laptop-assignment",
+  "/(protected)/request/approvals/page": "/request/approvals",
+  "/(protected)/request/create/page": "/request/create",
+  "/(protected)/request/gatepass/page": "/request/gatepass",
+  "/(protected)/request/page": "/request",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/auth/verify/page": "/auth/verify",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/"
+}

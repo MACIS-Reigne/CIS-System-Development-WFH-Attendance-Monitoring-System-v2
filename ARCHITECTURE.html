@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="System architecture of WFH Monitoring System v2: services, data connections, workflows, and deployment configuration." />
+    <title>System Architecture · WFH Monitoring System v2</title>
+    <link rel="stylesheet" href="ARCHITECTURE.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <div class="site-shell">
+      <header class="hero">
+        <div class="hero-inner">
+          <div class="brand-line"><span class="brand-mark" aria-hidden="true">W</span><span>WFH Monitoring System v2</span></div>
+          <div class="hero-copy">
+            <p class="eyebrow">Technical reference <span class="eyebrow-line" aria-hidden="true"></span> As implemented in the repository</p>
+            <h1>System<br /><span>Architecture</span></h1>
+            <p class="hero-summary">See how the frontend, backend API, notification service, identity provider, and databases work together.</p>
+          </div>
+          <div class="hero-meta" aria-label="Architecture summary">
+            <span><strong>03</strong> runtime services</span>
+            <span><strong>03</strong> SQL Server connections</span>
+            <span><strong>02</strong> approval levels</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-grid">
+        <aside class="sidebar" aria-label="Page navigation">
+          <nav>
+            <p class="nav-heading">On this page</p>
+            <a href="#context">01 <span>System overview</span></a>
+            <a href="#components">02 <span>Main parts</span></a>
+            <a href="#data">03 <span>Where data lives</span></a>
+            <a href="#flows">04 <span>How it works</span></a>
+            <a href="#deployment">05 <span>How to run it</span></a>
+          </nav>
+          <div class="side-note">
+            <span class="note-icon" aria-hidden="true">i</span>
+            <p>This is a logical architecture. Production networking and hosting are environment-specific.</p>
+          </div>
+          <a class="source-link" href="ARCHITECTURE.md">View Markdown source <span aria-hidden="true">↗</span></a>
+          <p class="side-source"><a href="PROCESS_FLOW.html">View system process flow ↗</a></p>
+          <p class="side-source"><a href="ERD.html">View ERD ↗</a></p>
+        </aside>
+
+        <main id="content">
+          <section id="context" class="section context-section" aria-labelledby="context-title">
+            <div class="section-heading"><span class="section-index">01 / Overview</span><h2 id="context-title">System overview</h2><p>A person opens the frontend. It calls the backend API for data and connects to the notification service for live updates.</p></div>
+            <div class="diagram-panel">
+              <div class="diagram-topline"><span class="diagram-kicker">Who connects to what</span><span class="diagram-key"><i class="key-person"></i> Person <i class="key-service"></i> Service <i class="key-data"></i> Database</span></div>
+              <div class="diagram-scroll" role="img" aria-label="An employee or approver opens the Next.js frontend. The frontend sends requests to the Laravel backend API and connects to the Socket.IO notification service. The MAT Gallery identity provider returns an access token to the frontend. The backend API validates that token with the identity provider, reads account and employee directories, and reads and saves WFH data. The notification service asks the backend API to validate a browser token. Separately, the backend API sends a notification ID to the notification service after saving it. The notification service signals the browser to fetch its notifications.">
+                <svg class="system-diagram" viewBox="0 0 1220 620" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+                  <defs>
+                    <marker id="arrow-main" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M1 1 L8 4.5 L1 8 Z" fill="#428e87" /></marker>
+                    <marker id="arrow-data" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M1 1 L8 4.5 L1 8 Z" fill="#748ea6" /></marker>
+                    <marker id="arrow-alert" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M1 1 L8 4.5 L1 8 Z" fill="#ad7c3f" /></marker>
+                  </defs>
+                  <text class="lane-heading" x="62" y="31">PERSON</text><text class="lane-heading" x="275" y="31">FRONTEND AND SERVICES</text><text class="lane-heading" x="930" y="31">DATABASES</text>
+                  <path class="edge edge-ui" d="M160 295 L275 295" marker-end="url(#arrow-main)" />
+                  <path class="edge edge-ui" d="M375 245 L375 105 L570 105" marker-end="url(#arrow-main)" />
+                  <path class="edge edge-ui" d="M570 130 L445 130 L445 245" marker-end="url(#arrow-main)" />
+                  <path class="edge edge-ui" d="M495 295 L570 295" marker-end="url(#arrow-main)" />
+                  <path class="edge edge-ui" d="M685 245 L685 150" marker-end="url(#arrow-main)" />
+                  <path class="edge edge-data" d="M800 280 L930 233" marker-end="url(#arrow-data)" />
+                  <path class="edge edge-data" d="M800 313 L930 370" marker-end="url(#arrow-data)" />
+                  <path class="edge edge-data" d="M800 338 L855 338 L855 507 L930 507" marker-end="url(#arrow-data)" />
+                  <path class="edge edge-socket" d="M495 325 L540 325 L540 510 L570 510" marker-end="url(#arrow-alert)" />
+                  <path class="edge edge-socket" d="M570 548 L520 548 L520 355 L495 355" marker-end="url(#arrow-alert)" />
+                  <path class="edge edge-socket" d="M650 475 L650 350" marker-end="url(#arrow-alert)" />
+                  <path class="edge edge-socket" d="M730 350 L730 475" marker-end="url(#arrow-alert)" />
+                  <text class="edge-label" x="176" y="279">open site</text><text class="edge-label" x="394" y="94">start sign-in</text><text class="edge-label" x="452" y="164">return access token</text><text class="edge-label" x="502" y="279">API request</text>
+                  <text class="edge-label" x="695" y="199">validate token</text><text class="edge-label" x="831" y="268">read account</text><text class="edge-label" x="825" y="343">read supervisors</text><text class="edge-label" x="810" y="422">read / save</text>
+                  <text class="edge-label" x="467" y="409">connect</text><text class="edge-label" x="451" y="472">notification event</text><text class="edge-label" x="572" y="420">validate token</text><text class="edge-label" x="740" y="420">send notification ID</text>
+                  <g class="person-shape"><circle cx="115" cy="262" r="17" /><path d="M115 279 L115 334 M78 302 L115 293 L151 302 M115 334 L86 374 M115 334 L144 374" /><text class="person-title" x="115" y="405" text-anchor="middle">Employee or</text><text class="person-title" x="115" y="423" text-anchor="middle">approver</text></g>
+                  <g class="node node-runtime"><rect x="275" y="245" width="220" height="110" rx="16" /><text class="node-tag" x="294" y="273">BROWSER</text><text class="node-title" x="294" y="307">Frontend</text><text class="node-subtitle" x="294" y="334">Next.js</text></g>
+                  <g class="node node-runtime"><rect x="570" y="245" width="230" height="110" rx="16" /><text class="node-tag" x="589" y="273">APPLICATION SERVICE</text><text class="node-title" x="589" y="307">Backend API</text><text class="node-subtitle" x="589" y="334">Laravel</text></g>
+                  <g class="node node-runtime"><rect x="570" y="475" width="230" height="105" rx="16" /><text class="node-tag" x="589" y="503">APPLICATION SERVICE</text><text class="node-title node-title-sm" x="589" y="536">Notification service</text><text class="node-subtitle" x="589" y="561">Socket.IO</text></g>
+                  <g class="node node-external"><rect x="570" y="55" width="230" height="95" rx="16" /><text class="node-tag" x="589" y="82">EXTERNAL SERVICE</text><text class="node-title node-title-sm" x="589" y="112">Identity provider</text><text class="node-subtitle" x="589" y="136">MAT Gallery SSO</text></g>
+                  <g class="node node-data"><path d="M930 205 C930 195 988 188 1060 188 C1132 188 1190 195 1190 205 L1190 260 C1190 270 1132 278 1060 278 C988 278 930 270 930 260 Z" /><ellipse cx="1060" cy="205" rx="130" ry="17" /><text class="node-tag" x="950" y="228">READ ONLY</text><text class="node-title" x="950" y="253">Account directory</text><text class="node-subtitle" x="950" y="272">MAT Gallery SQL Server</text></g>
+                  <g class="node node-data"><path d="M930 342 C930 332 988 325 1060 325 C1132 325 1190 332 1190 342 L1190 397 C1190 407 1132 415 1060 415 C988 415 930 407 930 397 Z" /><ellipse cx="1060" cy="342" rx="130" ry="17" /><text class="node-tag" x="950" y="365">READ ONLY</text><text class="node-title" x="950" y="390">Employee directory</text><text class="node-subtitle" x="950" y="409">MAT Employees SQL Server</text></g>
+                  <g class="node node-data node-data-main"><path d="M930 479 C930 469 988 462 1060 462 C1132 462 1190 469 1190 479 L1190 534 C1190 544 1132 552 1060 552 C988 552 930 544 930 534 Z" /><ellipse cx="1060" cy="479" rx="130" ry="17" /><text class="node-tag" x="950" y="502">READ AND SAVE</text><text class="node-title" x="950" y="527">WFH database</text><text class="node-subtitle" x="950" y="546">Main SQL Server</text></g>
+                </svg>
+              </div>
+              <p class="diagram-caption">Stick figure = person; rounded rectangle = frontend or service; cylinder = database. Each arrow shows one action and its direction. The three database shapes represent connections that may point to the same physical SQL Server.</p>
+            </div>
+            <div class="connection-guide"><div><strong>Notification service → Backend API</strong><p>Socket.IO asks Laravel to validate a browser's access token with <code>GET /api/auth/user</code>.</p></div><div><strong>Backend API → Notification service</strong><p>After saving a notification, Laravel sends its ID with <code>POST /internal/notifications</code>. Socket.IO signals the browser to reload the inbox.</p></div></div>
+            <dl class="plain-terms"><div><dt>Identity provider (IdP):</dt> <dd>the company sign-in service.</dd></div><div><dt>Single sign-on (SSO):</dt> <dd>a sign-in method shared across applications.</dd></div><div><dt>Access token:</dt> <dd>the value sent with requests to prove who signed in.</dd></div><div><dt>Notification ID:</dt> <dd>the number of a saved alert in the WFH database.</dd></div></dl>
+          </section>
+
+          <section id="components" class="section" aria-labelledby="components-title">
+            <div class="section-heading"><span class="section-index">02 / Services</span><h2 id="components-title">Main parts</h2><p>Three services in this repository run the application. MAT Gallery is the external identity provider.</p></div>
+            <div class="component-grid">
+              <article class="component-card"><div class="card-top"><span class="card-number">01</span><span class="pill pill-runtime">Frontend</span></div><h3>Frontend (Next.js)</h3><p>Shows the dashboard, requests, approvals, attendance, gatepass, laptop assignments, and access-control pages. It calls the backend API and refreshes the notification bell.</p><div class="card-links"><a href="frontend-js/src/app">Pages</a><a href="frontend-js/src/features">Features</a><a href="frontend-js/src/lib/axios.js">API calls</a></div></article>
+              <article class="component-card"><div class="card-top"><span class="card-number">02</span><span class="pill pill-runtime">Backend API</span></div><h3>Backend API (Laravel)</h3><p>Checks access and inputs, handles WFH requests and approvals, records attendance, prepares gatepass data, and manages roles and saved notifications.</p><div class="card-links"><a href="backend/routes/api.php">API routes</a><a href="backend/app/Http/Controllers">Controllers</a><a href="backend/app/Services">Services</a></div></article>
+              <article class="component-card"><div class="card-top"><span class="card-number">03</span><span class="pill pill-runtime">Notifications</span></div><h3>Notification service (Socket.IO)</h3><p>Asks the backend API to validate each browser's access token, then sends a notification event only to that person's browser. The browser gets notification details from the backend API.</p><div class="card-links"><a href="socket-server/server.js">Service code</a></div></article>
+              <article class="component-card"><div class="card-top"><span class="card-number">04</span><span class="pill pill-external">Identity</span></div><h3>Identity provider (MAT Gallery SSO)</h3><p>Signs people in, validates access tokens, and signs them out. It redirects the browser to the frontend's <code>/auth/verify</code> page with a token.</p><div class="card-links"><a href="frontend-js/src/app/auth/verify/page.jsx">Return page</a><a href="backend/app/Services/Authentication/MatAuthenticationService.php">Token validation</a></div></article>
+            </div>
+          </section>
+
+          <section id="data" class="section" aria-labelledby="data-title">
+            <div class="section-heading"><span class="section-index">03 / Storage</span><h2 id="data-title">Where information is stored</h2><p>The API saves WFH information in the main database. It reads account and supervisor details from two other connections.</p></div>
+            <div class="table-wrap"><table><thead><tr><th scope="col">Connection</th><th scope="col">Information</th><th scope="col">How it is used</th></tr></thead><tbody>
+              <tr><td><strong>Main SQL Server</strong><code>sqlsrv</code></td><td><code>wfh_request_list</code>, <code>attendance_log</code>, <code>laptop_assignment_temp</code>, <code>wfh_approval_notifications</code>, and <code>system_*</code> tables</td><td>Laravel reads and writes. One request can have several schedule rows with the same <code>transaction_id</code>.</td></tr>
+              <tr><td><strong>MAT Gallery reader</strong><code>sqlsrv_matgallery_reader</code></td><td><code>vw_accounts</code></td><td>Read-only account, profile, and department lookup after token verification.</td></tr>
+              <tr><td><strong>MAT Employees reader</strong><code>sqlsrv_matemployees_reader</code></td><td><code>tbl_employees</code> and organization reference data</td><td>Read-only hierarchy lookup for first and second approvers.</td></tr>
+            </tbody></table></div>
+            <div class="callout"><span class="callout-symbol" aria-hidden="true">↳</span><div><h3>Existing tables</h3><p>The repository includes migrations for the <code>system_*</code> access-control tables and approval notifications. The WFH request, attendance, and laptop models target existing tables; their initial table-creation migrations are not here. Attendance migrations add employee identity to <code>attendance_log</code> and remove the redundant WFH punch type column.</p><p class="source-row"><a href="ERD.html">Entity relationship diagram</a><a href="backend/.env.example">Environment example</a><a href="backend/config/database.php">Connection definitions</a><a href="backend/database/migrations">Migrations</a></p></div></div>
+          </section>
+
+          <section id="flows" class="section" aria-labelledby="flows-title">
+            <div class="section-heading"><span class="section-index">04 / Behavior</span><h2 id="flows-title">How it works</h2><p>Sign-in, approvals, and attendance all go through the backend API.</p></div>
+            <div class="flow-block"><div class="flow-title"><span class="flow-icon">A</span><div><h3>Sign-in and access</h3><p>MAT Gallery identifies the person; the API decides what they may do</p></div></div><ol class="steps">
+              <li><span class="step-num">01</span><div>The identity provider returns the browser to <code>/auth/verify?token=...</code>. The frontend stores the access token locally and sends it with backend API requests.</div></li>
+              <li><span class="step-num">02</span><div>The API asks MAT Gallery to check the token, then finds the person's account by employee number in <code>vw_accounts</code>.</div></li>
+              <li><span class="step-num">03</span><div><code>GET /api/auth/user</code> returns the person's profile, roles, allowed actions, and menu. Direct role assignments, matching rules, and a default role determine access.</div></li>
+              <li><span class="step-num">04</span><div>The web app hides unavailable pages. The API also checks access and limits which request and attendance records the person can read.</div></li>
+            </ol><p class="source-row"><a href="backend/app/Providers/MatAuthenticationProvider.php">MAT provider</a><a href="backend/app/Services/AccessControl/UserAccessService.php">User access</a><a href="backend/app/Http/Middleware/RequirePermission.php">Permission middleware</a></p></div>
+
+            <div class="flow-block"><div class="flow-title"><span class="flow-icon">B</span><div><h3>WFH requests and approvals</h3><p>Two approvers, saved notifications, and live alerts</p></div></div>
+              <div class="workflow" aria-label="WFH approval workflow">
+                <div class="workflow-step"><span class="workflow-count">1</span><div><span class="workflow-label">Employee</span><strong>Submit request</strong><p>Purpose and dated schedules go to <code>POST /api/requests</code>.</p></div></div>
+                <div class="workflow-step"><span class="workflow-count">2</span><div><span class="workflow-label">API + employee data</span><strong>Find first approver</strong><p>The API saves each schedule date and one notification for the approver together.</p></div></div>
+                <div class="workflow-step"><span class="workflow-count">3</span><div><span class="workflow-label">Notification service</span><strong>Alert the approver</strong><p>After the save succeeds, the backend API sends a notification ID. The approver's browser reloads its inbox.</p></div></div>
+                <div class="workflow-step"><span class="workflow-count">4</span><div><span class="workflow-label">Approvers</span><strong>Approve twice</strong><p>The API checks each supervisor and updates every date in the request together.</p></div></div>
+                <div class="workflow-step"><span class="workflow-count">5</span><div><span class="workflow-label">Employee</span><strong>See the result</strong><p>Each approval saves one notification for the requester, then sends a refresh signal.</p></div></div>
+              </div>
+              <div class="status-strip"><span>Status <b>0</b> Submitted</span><i aria-hidden="true">→</i><span>Status <b>1</b> First approval</span><i aria-hidden="true">→</i><span>Status <b>2</b> Final approval</span></div>
+              <p class="flow-note">Each submitted date becomes a row in <code>wfh_request_list</code>. The notification service sends only a signal; the full notification stays in SQL Server. The bell also checks every 30 seconds if the live connection is unavailable.</p>
+              <p class="source-row"><a href="backend/app/Http/Controllers/WfhRequestController.php">Request controller</a><a href="backend/app/Services/ApprovalWorkflowService.php">Approval workflow</a><a href="backend/app/Services/ApprovalNotificationPublisher.php">Publisher</a><a href="frontend-js/src/components/layout/NotificationBell.jsx">Notification bell</a></p>
+            </div>
+
+            <div class="flow-block"><div class="flow-title"><span class="flow-icon">C</span><div><h3>Attendance, gatepass, and laptops</h3><p>Fully approved WFH dates allow daily attendance and a weekly gatepass</p></div></div><div class="detail-grid">
+              <div><span class="detail-number">01 / Attendance</span><p>Uses <code>Asia/Manila</code> dates. Time in requires a fully approved, uncancelled request. Time out requires a prior time in and an accomplishment entry. Category checks and a SQL Server application lock prevent duplicate punch types per employee and date.</p></div>
+              <div><span class="detail-number">02 / Gatepass</span><p>The API assembles the current week's approved schedules and the employee's laptop assignments. The browser exports the resulting gatepass as PDF or image.</p></div>
+              <div><span class="detail-number">03 / Laptop assets</span><p>Administrators manage <code>laptop_assignment_temp</code> through a route group requiring <code>manage_laptop_assignments</code>.</p></div>
+            </div><p class="source-row"><a href="backend/app/Http/Controllers/AttendanceController.php">Attendance</a><a href="backend/app/Http/Controllers/GatepassController.php">Gatepass</a><a href="backend/app/Http/Controllers/LaptopAssignmentController.php">Laptop assignments</a><a href="frontend-js/src/features/requests/gatepass-export.js">Client export</a></p></div>
+          </section>
+
+          <section id="deployment" class="section" aria-labelledby="deployment-title"><div class="section-heading"><span class="section-index">05 / Operations</span><h2 id="deployment-title">How it runs</h2><p>These are the local development addresses used by the repository.</p></div>
+            <div class="deploy-grid">
+              <div class="deploy-card"><span class="deploy-tag">API</span><h3>Backend API (Laravel)</h3><code>http://127.0.0.1:4620</code><p><a href="backend/.rr.yaml">backend/.rr.yaml</a> · <code>backend/.env</code></p></div>
+              <div class="deploy-card"><span class="deploy-tag">WEB</span><h3>Frontend (Next.js)</h3><code>http://localhost:4621</code><p><code>NEXT_PUBLIC_BACKEND_API</code>, <code>NEXT_PUBLIC_SOCKET_URL</code>, <code>NEXT_PUBLIC_MAT_GALLERY</code></p></div>
+              <div class="deploy-card"><span class="deploy-tag">NOTIFICATIONS</span><h3>Notification service (Socket.IO)</h3><code>http://127.0.0.1:4622</code><p><code>SOCKET_BACKEND_API</code>, <code>SOCKET_FRONTEND_ORIGIN</code>, <code>SOCKET_IO_SECRET</code></p></div>
+            </div>
+            <div class="operation-note"><p>RoadRunner starts and watches the notification service. With <code>php artisan serve</code>, start Socket.IO separately. Laravel sends notification IDs to <code>SOCKET_IO_URL</code> using the server-only <code>SOCKET_IO_SECRET</code>. Socket.IO accepts connections from the configured frontend address, validates browser tokens through <code>GET /api/auth/user</code>, and alerts only the verified employee.</p><p>Production hostnames, HTTPS setup, and hosting layout are not specified in this repository. See the <a href="README.md">README</a> for setup commands.</p></div>
+          </section>
+          <footer class="page-footer"><span>WFH Monitoring System v2 · Architecture reference</span><a href="#context">Back to top ↑</a></footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
