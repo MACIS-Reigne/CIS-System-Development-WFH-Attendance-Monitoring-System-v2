@@ -7,6 +7,8 @@ const MOBILE_BREAKPOINT = 768;
  * @property {boolean} collapsed
  * @property {boolean} mobileOpen
  * @property {boolean} isMobile
+ * @property {boolean} guideActive
+ * @property {(active: boolean) => void} setGuideActive
  * @property {() => void} toggleCollapsed
  * @property {() => void} toggleMobile
  * @property {() => void} closeMobile
@@ -22,6 +24,7 @@ export function SidebarProvider({ children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [guideActive, setGuideActive] = useState(false);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
@@ -45,6 +48,8 @@ export function SidebarProvider({ children }) {
         collapsed,
         mobileOpen,
         isMobile,
+        guideActive,
+        setGuideActive,
         toggleCollapsed,
         toggleMobile,
         closeMobile,

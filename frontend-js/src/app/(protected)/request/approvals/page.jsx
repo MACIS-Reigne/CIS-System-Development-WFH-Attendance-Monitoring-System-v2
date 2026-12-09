@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { format, parseISO, startOfMonth } from "date-fns";
+import { addDays, format, parseISO, startOfWeek } from "date-fns";
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import useSWR from "swr";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/custom/TableSkeleton";
@@ -59,6 +60,11 @@ function displayDate(value) {
   return Number.isNaN(date.getTime()) ? String(value) : format(date, "MMM d, yyyy");
 }
 
+function currentAndNextWeekRange() {
+  const from = startOfWeek(new Date(), { weekStartsOn: 1 });
+  return { from, to: addDays(from, 13) };
+}
+
 function statusDisplay(item) {
   const status = item.isCancelled ? null : item.status;
   return (
@@ -81,15 +87,11 @@ export default function AssignedApprovalsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  const [dateRange, setDateRange] = useState(() => {
-    const to = new Date();
-    return { from: startOfMonth(to), to };
-  });
+  const [dateRange, setDateRange] = useState(currentAndNextWeekRange);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [pendingAction, setPendingAction] = useState(null);
   const [approving, setApproving] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [actionSuccess, setActionSuccess] = useState("");
   const dateFrom = dateRange?.from ? format(dateRange.from, "yyyy-MM-dd") : "";
   const dateTo = dateRange?.to ? format(dateRange.to, "yyyy-MM-dd") : "";
   const { data, error, isLoading, mutate } = useSWR(
@@ -110,6 +112,17 @@ export default function AssignedApprovalsPage() {
   const eligibleItems = (data?.items ?? []).filter((item) => item.can_approve);
   const selectedItems = eligibleItems.filter((item) => selectedIds.has(item.transaction_id));
   const allSelected = eligibleItems.length > 0 && selectedItems.length === eligibleItems.length;
+  const guideState = error
+    ? "error"
+    : isLoading || !data
+      ? "loading"
+      : !data?.items?.length
+        ? "empty"
+        : eligibleItems.length
+          ? eligibleItems.length > 1
+            ? "actionable-bulk"
+            : "actionable"
+          : "no-actions";
 
   function toggleSelected(transactionId, checked) {
     setSelectedIds((previous) => {
@@ -136,14 +149,13 @@ export default function AssignedApprovalsPage() {
     const { items, bulk } = pendingAction;
     setApproving(true);
     setActionError("");
-    setActionSuccess("");
     try {
       if (bulk) {
         const result = await approveWfhRequests(
           items.map((item) => ({ transaction_id: item.transaction_id, level: item.next_level })),
         );
         if (result.approved.length) {
-          setActionSuccess(
+          toast.success(
             `${result.approved.length} request${result.approved.length === 1 ? "" : "s"} approved.`,
           );
         }
@@ -159,7 +171,7 @@ export default function AssignedApprovalsPage() {
       } else {
         const item = items[0];
         await approveWfhRequest(item.transaction_id, item.next_level);
-        setActionSuccess(`Approved request ${item.transaction_id} at level ${item.next_level}.`);
+        toast.success(`Approved request ${item.transaction_id}`);
       }
       setSelectedIds(new Set());
     } catch (requestError) {
@@ -172,7 +184,7 @@ export default function AssignedApprovalsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div data-guide-state={guideState} className="space-y-6 p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-xl font-bold tracking-tight">For Approval</h1>
@@ -180,33 +192,23 @@ export default function AssignedApprovalsPage() {
             Requests assigned to you in the employee approval hierarchy.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/request">
-            <ArrowLeft aria-hidden="true" />
-            WFH Requests
-          </Link>
-        </Button>
       </div>
 
       {error && (
-        <MessageBox variant="error" title="Unable to load approvals">
-          The approval list could not be loaded.{" "}
-          <Button variant="link" onClick={() => mutate()}>
-            Retry
-          </Button>
-        </MessageBox>
+        <div data-guide-target="approvals-error">
+          <MessageBox variant="error" title="Unable to load approvals">
+            The approval list could not be loaded.{" "}
+            <Button variant="link" onClick={() => mutate()}>
+              Retry
+            </Button>
+          </MessageBox>
+        </div>
       )}
       {actionError && (
         <MessageBox variant="error" title="Approval failed">
           {actionError}
         </MessageBox>
       )}
-      {actionSuccess && (
-        <MessageBox variant="success" title="Approval completed">
-          {actionSuccess}
-        </MessageBox>
-      )}
-
       <Card className="overflow-hidden">
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -218,6 +220,7 @@ export default function AssignedApprovalsPage() {
             </div>
             {selectedItems.length > 1 && (
               <Button
+                data-guide-target="approval-bulk-action"
                 variant="success"
                 size="sm"
                 disabled={selectedItems.length === 0 || approving}
@@ -230,48 +233,55 @@ export default function AssignedApprovalsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
-            <Input
-              value={search}
-              onChange={(event) => updateFilters(() => setSearch(event.target.value))}
-              placeholder="Search transaction, employee, or purpose"
-              aria-label="Search approvals"
-              className="h-9 w-full sm:max-w-[280px]"
-            />
-            <DateRangePicker
-              value={dateRange}
-              onChange={(range) => updateFilters(() => setDateRange(range))}
-              placeholder="Filter by request date"
-              presets={defaultDateRangePresets}
-              numberOfMonths={1}
-              className="h-9 w-[260px]"
-            />
-            <Select
-              value={status}
-              onValueChange={(value) => updateFilters(() => setStatus(value))}
-            >
-              <SelectTrigger className="h-9 w-[190px]" aria-label="Filter approvals by status">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="0">For Approval</SelectItem>
-                <SelectItem value="1">For Final Approval</SelectItem>
-                <SelectItem value="2">Approved</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
+          <div data-guide-target="approval-filters" className="flex flex-wrap items-center gap-2 px-4 pb-4">
+            <div data-guide-target="approval-search" className="w-full sm:max-w-[380px]">
+              <Input
+                value={search}
+                onChange={(event) => updateFilters(() => setSearch(event.target.value))}
+                placeholder="Search transaction, employee, or purpose"
+                aria-label="Search approvals"
+                className="h-9 w-full sm:max-w-[380px]"
+              />
+            </div>
+            <div data-guide-target="approval-date-filter">
+              <DateRangePicker
+                value={dateRange}
+                onChange={(range) => updateFilters(() => setDateRange(range))}
+                placeholder="Filter by request date"
+                presets={defaultDateRangePresets}
+                numberOfMonths={1}
+                className="h-9 w-[260px]"
+              />
+            </div>
+            <div data-guide-target="approval-status-filter">
+              <Select
+                value={status}
+                onValueChange={(value) => updateFilters(() => setStatus(value))}
+              >
+                <SelectTrigger className="h-9 w-[190px]" aria-label="Filter approvals by status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="0">For Approval</SelectItem>
+                  <SelectItem value="1">For Final Approval</SelectItem>
+                  <SelectItem value="2">Approved</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           {error ? null : isLoading ? (
-            <div className="p-6">
+            <div data-guide-target="approval-loading" className="p-6">
               <TableSkeleton columns={7} rows={6} />
             </div>
           ) : (
-            <Table className="min-w-max">
+            <Table data-guide-target="approval-table" className="min-w-max">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
+                      data-guide-target="approval-select-all"
                       variant="success"
                       aria-label="Select all approvable requests on this page"
                       checked={
@@ -291,7 +301,7 @@ export default function AssignedApprovalsPage() {
                   </TableHead>
                   <TableHead>Transaction ID</TableHead>
                   <TableHead>Employee</TableHead>
-                  <TableHead>Request dates</TableHead>
+                  <TableHead>Request Dates</TableHead>
                   <TableHead>Purpose</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Action</TableHead>
@@ -306,6 +316,7 @@ export default function AssignedApprovalsPage() {
                     >
                       <TableCell>
                         <Checkbox
+                          data-guide-target={item.can_approve ? "approval-row-select" : undefined}
                           variant="success"
                           aria-label={`Select request ${item.transaction_id}`}
                           checked={item.can_approve && selectedIds.has(item.transaction_id)}
@@ -341,6 +352,7 @@ export default function AssignedApprovalsPage() {
                       <TableCell>
                         {item.can_approve && (
                           <Button
+                            data-guide-target="approval-row-action"
                             variant="success"
                             size="sm"
                             disabled={approving}
@@ -358,6 +370,7 @@ export default function AssignedApprovalsPage() {
                   <TableRow>
                     <TableCell colSpan={7} className="p-0">
                       <EmptyState
+                        data-guide-target="approval-empty-state"
                         title="No assigned requests"
                         description="Requests assigned to you will appear here."
                       />
@@ -368,7 +381,7 @@ export default function AssignedApprovalsPage() {
             </Table>
           )}
           {pagination && !error && (
-            <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div data-guide-target="approval-pagination" className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <span className="text-muted-foreground">
                 {pagination.total ? `${from}–${to} of ${pagination.total}` : "0 results"}
               </span>

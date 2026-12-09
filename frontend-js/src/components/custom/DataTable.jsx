@@ -52,6 +52,7 @@ export function DataTable({ columns, data, filterColumn, filterPlaceholder = "Se
     <div className="space-y-4">
       {filterColumn && (
         <Input
+          data-guide-target="laptop-assignment-search"
           placeholder={filterPlaceholder}
           value={table.getColumn(filterColumn)?.getFilterValue() ?? ""}
           onChange={(e) => table.getColumn(filterColumn)?.setFilterValue(e.target.value)}
@@ -60,7 +61,7 @@ export function DataTable({ columns, data, filterColumn, filterPlaceholder = "Se
       )}
 
       <div className="rounded-md border">
-        <Table>
+        <Table data-guide-target="laptop-assignment-table">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -96,7 +97,7 @@ export function DataTable({ columns, data, filterColumn, filterPlaceholder = "Se
         </Table>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div data-guide-target="laptop-assignment-pagination" className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           {table.getFilteredRowModel().rows.length} row(s) total
         </p>

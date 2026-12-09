@@ -122,12 +122,12 @@ export default function Gatepass() {
   }
 
   if (isLoading) {
-    return <GatepassSkeleton />;
+    return <div data-guide-state="loading"><GatepassSkeleton /></div>;
   }
 
   if (error) {
     return (
-      <p className="mx-auto max-w-4xl p-6 text-destructive" role="alert">
+      <p data-guide-state="error" data-guide-target="gatepass-message" className="mx-auto max-w-4xl p-6 text-destructive" role="alert">
         Unable to load your gatepass. Please try again.
       </p>
     );
@@ -135,11 +135,11 @@ export default function Gatepass() {
 
   if (data?.unavailable_reason === "missing_laptop_assignment" || (gatepass && laptops.length === 0)) {
     return (
-      <div className="mx-auto max-w-4xl p-4 md:p-6">
+      <div data-guide-state="missing-laptop" className="mx-auto max-w-4xl p-4 md:p-6">
         <Card>
           <CardContent className="py-10 text-center">
             <h1 className="text-lg font-semibold">Gatepass unavailable</h1>
-            <p className="mt-2 text-muted-foreground">
+            <p data-guide-target="gatepass-message" className="mt-2 text-muted-foreground">
               No active laptop assignment was found for your account. Please contact your administrator
               to add a laptop assignment before viewing or downloading a gatepass.
             </p>
@@ -151,11 +151,11 @@ export default function Gatepass() {
 
   if (!gatepass) {
     return (
-      <div className="mx-auto max-w-4xl p-4 md:p-6">
+      <div data-guide-state="no-pass" className="mx-auto max-w-4xl p-4 md:p-6">
         <Card>
           <CardContent className="py-10 text-center">
             <h1 className="text-lg font-semibold">No gatepass available this week</h1>
-            <p className="mt-2 text-muted-foreground">
+            <p data-guide-target="gatepass-message" className="mt-2 text-muted-foreground">
               A gatepass is available only when you have an approved work from home request dated
               this week ({displayDate(data?.week_start)}–{displayDate(data?.week_end)}).
             </p>
@@ -166,7 +166,7 @@ export default function Gatepass() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
+    <div data-guide-state={laptops.length > 1 ? "available-multiple-laptops" : "available"} className="mx-auto max-w-6xl space-y-4 p-4 pb-10 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">Gatepass</h1>
@@ -174,7 +174,7 @@ export default function Gatepass() {
             One gatepass for this week&apos;s approved WFH schedules
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div data-guide-target="gatepass-exports" className="flex flex-wrap gap-2">
           <Button onClick={() => handleExport("pdf")} disabled={Boolean(exporting)}>
             <Download className="mr-2 size-4" />
             {exporting === "pdf" ? "Preparing PDF…" : "Download PDF"}
@@ -210,7 +210,7 @@ export default function Gatepass() {
         </div>
       )}
 
-      <Card ref={documentRef} className="gap-2">
+      <Card ref={documentRef} data-guide-target="gatepass-document" className="gap-2">
         <div className="px-6 text-right text-xs font-bold">PR-ADMIN-114002-1</div>
         <div className="text-center font-bold">
           <div>MA Technology Inc.</div>

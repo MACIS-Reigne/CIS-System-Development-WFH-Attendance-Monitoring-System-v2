@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { format, parse, parseISO, startOfMonth } from "date-fns";
+import { endOfMonth, format, parse, parseISO, startOfMonth } from "date-fns";
 import { flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { DataTableColumnHeader } from "@/components/custom/data-table/DataTableColumnHeader";
 import { DataTableToolbar } from "@/components/custom/data-table/DataTableToolbar";
@@ -54,8 +54,8 @@ const STATUS_DISPLAY = {
 };
 
 function currentMonthRange() {
-  const to = new Date();
-  return { from: startOfMonth(to), to };
+  const today = new Date();
+  return { from: startOfMonth(today), to: endOfMonth(today) };
 }
 
 function statusLabel(value) {
@@ -250,63 +250,69 @@ export default function RequestList() {
                 setPagination((current) => ({ ...current, pageIndex: 0 }));
               }}
             >
-              <DateRangePicker
-                value={dateRange}
-                onChange={(range) => {
-                  setDateRange(range);
-                  setPagination((current) => ({ ...current, pageIndex: 0 }));
-                }}
-                placeholder="Filter by request date"
-                presets={defaultDateRangePresets}
-                numberOfMonths={1}
-                className="h-8 w-[260px]"
-              />
-              {canFilterDepartments && (
-                <Select
-                  value={scope}
-                  onValueChange={(value) => {
-                    setSelectedScope(value);
-                    setDepartment("all");
+              <div data-guide-target="request-date-filter">
+                <DateRangePicker
+                  value={dateRange}
+                  onChange={(range) => {
+                    setDateRange(range);
                     setPagination((current) => ({ ...current, pageIndex: 0 }));
                   }}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="min-w-36"
-                    aria-label="Filter requests by owner"
+                  placeholder="Filter by request date"
+                  presets={defaultDateRangePresets}
+                  numberOfMonths={1}
+                  className="h-8 w-[260px]"
+                />
+              </div>
+              {canFilterDepartments && (
+                <div data-guide-target="request-owner-filter">
+                  <Select
+                    value={scope}
+                    onValueChange={(value) => {
+                      setSelectedScope(value);
+                      setDepartment("all");
+                      setPagination((current) => ({ ...current, pageIndex: 0 }));
+                    }}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="mine">My requests</SelectItem>
-                    <SelectItem value="all">All requests</SelectItem>
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      size="sm"
+                      className="min-w-36"
+                      aria-label="Filter requests by owner"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="mine">My Requests</SelectItem>
+                      <SelectItem value="all">All Requests</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               )}
               {canFilterDepartments && scope === "all" && (
-                <Select
-                  value={department}
-                  onValueChange={(value) => {
-                    setDepartment(value);
-                    setPagination((current) => ({ ...current, pageIndex: 0 }));
-                  }}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="min-w-56"
-                    aria-label="Filter requests by department"
+                <div data-guide-target="request-department-filter">
+                  <Select
+                    value={department}
+                    onValueChange={(value) => {
+                      setDepartment(value);
+                      setPagination((current) => ({ ...current, pageIndex: 0 }));
+                    }}
                   >
-                    <SelectValue placeholder="All Departments" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Departments</SelectItem>
-                    {departments.map((name) => (
-                      <SelectItem key={name} value={name}>
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      size="sm"
+                      className="min-w-56"
+                      aria-label="Filter requests by department"
+                    >
+                      <SelectValue placeholder="All Departments" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map((name) => (
+                        <SelectItem key={name} value={name}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               )}
             </DataTableToolbar>
           </div>
@@ -315,7 +321,7 @@ export default function RequestList() {
               <TableSkeleton columns={columns.length} rows={8} />
             </div>
           ) : (
-            <Table className="min-w-max">
+            <Table data-guide-target="request-table" className="min-w-max">
               <TableHeader>
                 {table.getHeaderGroups().map((group) => (
                   <TableRow key={group.id}>
@@ -349,7 +355,7 @@ export default function RequestList() {
             </Table>
           )}
           {!error && (
-            <div className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div data-guide-target="request-pagination" className="flex flex-col gap-3 border-t px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <span>Rows per page</span>
                 <Select

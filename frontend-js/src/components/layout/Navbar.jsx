@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, LogOut, Sun, Moon, Search } from "lucide-react";
 import { NotificationBell } from "./NotificationBell";
+import InteractiveGuide from "./InteractiveGuide";
 import { cn } from "@/lib/utils";
 import { useSidebar } from "@/hooks/use-sidebar";
 import { useTheme } from "@/hooks/use-theme";
@@ -78,6 +79,7 @@ export default function Navbar({ onSearchClick }) {
 
       {/* Right side */}
       <div className="ml-auto flex items-center gap-2">
+        <InteractiveGuide />
         {/* Search trigger — desktop */}
         <button
           onClick={onSearchClick}

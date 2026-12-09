@@ -179,11 +179,13 @@ export function RequestScheduleCalendar() {
   };
 
   if (isLoading && !data) {
-    return <ScheduleCalendarSkeleton />;
+    return <div data-guide-state="loading" data-guide-target="dashboard-calendar-loading"><ScheduleCalendarSkeleton /></div>;
   }
 
+  const guideState = error ? "error" : events.length ? "available" : "empty";
+
   return (
-    <section className="space-y-4">
+    <section data-guide-state={guideState} className="space-y-4">
       {/* <div>
         <h2 className="text-xl font-semibold">Daily WFH monitoring</h2>
         <p className="text-sm text-muted-foreground">
@@ -198,11 +200,11 @@ export function RequestScheduleCalendar() {
       <div className="flex flex-wrap items-center gap-3">
         {canViewAllDepartments ? (
           <Select value={department} onValueChange={setDepartment}>
-            <SelectTrigger className="min-w-56 bg-card" aria-label="Filter by department">
-              <SelectValue placeholder="All departments" />
+            <SelectTrigger data-guide-target="dashboard-department-filter" className="min-w-56 bg-card" aria-label="Filter by department">
+              <SelectValue placeholder="All Departments" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All departments</SelectItem>
+              <SelectItem value="all">All Departments</SelectItem>
               {departments.map((name) => (
                 <SelectItem key={name} value={name}>{name}</SelectItem>
               ))}
@@ -217,9 +219,9 @@ export function RequestScheduleCalendar() {
         )}
       </div>
 
-      {error && <MessageBox variant="error">Unable to load schedules. Please try again.</MessageBox>}
+      {error && <div data-guide-target="dashboard-calendar-error"><MessageBox variant="error">Unable to load schedules. Please try again.</MessageBox></div>}
 
-      <Card>
+      <Card data-guide-target="dashboard-daily-summary">
         <CardHeader>
           <CardTitle>Daily Summary</CardTitle>
           <CardDescription>

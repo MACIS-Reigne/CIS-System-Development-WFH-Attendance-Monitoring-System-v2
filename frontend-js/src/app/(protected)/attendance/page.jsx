@@ -74,7 +74,7 @@ export default function AttendancePage() {
   }
 
   if (isLoading && !data) {
-    return <AttendancePageSkeleton />;
+    return <div data-guide-state="loading"><AttendancePageSkeleton /></div>;
   }
 
   const canTimeOut = Boolean(data?.can_time_out);
@@ -96,9 +96,18 @@ export default function AttendancePage() {
                 description: "No approved WFH request for today.",
                 tone: "muted",
               };
+  const guideState = error && !data
+    ? "error"
+    : completed
+      ? "complete"
+      : canTimeOut
+        ? "in-progress"
+        : canTimeIn
+          ? "ready"
+          : "unavailable";
 
   return (
-    <main className="mx-auto max-w-8xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <main data-guide-state={guideState} className="mx-auto max-w-8xl space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight">Attendance</h1>
@@ -107,16 +116,18 @@ export default function AttendancePage() {
           </p>
         </div>
         <Button asChild variant="outline" className="gap-2">
-          <Link href="/attendance/logs">
+          <Link href="/attendance/logs" data-guide-target="attendance-logs-link">
             View logs <ArrowUpRight className="size-4" aria-hidden="true" />
           </Link>
         </Button>
       </header>
 
       {error && (
-        <MessageBox variant="error" title="Unable to load attendance">
-          Today’s WFH attendance could not be loaded. Refresh the page and try again.
-        </MessageBox>
+        <div data-guide-target="attendance-error">
+          <MessageBox variant="error" title="Unable to load attendance">
+            Today’s WFH attendance could not be loaded. Refresh the page and try again.
+          </MessageBox>
+        </div>
       )}
       {actionError && (
         <MessageBox variant="error" title="Attendance was not saved">
@@ -126,7 +137,7 @@ export default function AttendancePage() {
 
       <Card className="overflow-hidden py-0">
         <div className="bg-card px-5 py-7 sm:px-8 sm:py-9">
-          <div className="max-w-xl space-y-4">
+          <div data-guide-target="attendance-status" className="max-w-xl space-y-4">
             <span
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${status.tone === "success" ? "border-success/25 bg-success/10 text-success" : status.tone === "primary" ? "border-primary/25 bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground"}`}
             >
@@ -149,6 +160,7 @@ export default function AttendancePage() {
             <div className="mt-7">
               {canTimeIn && (
                 <Button
+                  data-guide-target="attendance-time-in"
                   size="lg"
                   className="w-full sm:w-auto"
                   disabled={working || isLoading}
@@ -162,6 +174,7 @@ export default function AttendancePage() {
               )}
               {canTimeOut && (
                 <Button
+                  data-guide-target="attendance-time-out"
                   size="lg"
                   className="w-full sm:w-auto"
                   disabled={working || isLoading}
@@ -179,7 +192,7 @@ export default function AttendancePage() {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-        <Card>
+        <Card data-guide-target="attendance-recorded-times">
           <CardHeader>
             <CardTitle className="text-base">Recorded Times</CardTitle>
           </CardHeader>
@@ -230,7 +243,7 @@ export default function AttendancePage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-guide-target="attendance-planned-hours">
           <CardHeader>
             <div className="flex items-center gap-2">
               <CalendarDays className="size-4 text-primary" aria-hidden="true" />

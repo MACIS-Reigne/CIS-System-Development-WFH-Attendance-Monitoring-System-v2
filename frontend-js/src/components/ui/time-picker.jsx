@@ -64,7 +64,7 @@ function TimeField({
           value={value ?? ""}
           onChange={(event) => onChange(Number(event.target.value))}
           disabled={disabled}
-          className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 w-12 rounded-md border px-1 py-1.5 text-center text-sm font-medium tabular-nums outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
+          className="border-input bg-white focus-visible:border-ring focus-visible:ring-ring/50 w-12 rounded-md border px-1 py-1.5 text-center text-sm font-medium tabular-nums outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {value === null && (
             <option value="" disabled>

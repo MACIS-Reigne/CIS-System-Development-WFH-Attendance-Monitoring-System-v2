@@ -23,7 +23,7 @@ function hasActiveChild(item, pathname) {
 }
 export default function SidebarMenuItem({ item, depth = 0 }) {
   const pathname = usePathname() ?? "/";
-  const { collapsed, isMobile, closeMobile } = useSidebar();
+  const { collapsed, isMobile, closeMobile, guideActive } = useSidebar();
   const Icon = resolveIcon(item.icon);
   const hasChildren = item.children && item.children.length > 0;
   const isActive = item.href
@@ -64,13 +64,13 @@ export default function SidebarMenuItem({ item, depth = 0 }) {
           className={cn(
             "flex w-full items-center rounded-lg py-2 text-sm font-medium transition-all duration-300",
             "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-            isChildActive ? "bg-sidebar-accent text-sidebar-primary" : "text-sidebar-foreground",
+            isChildActive && !guideActive ? "bg-sidebar-accent text-sidebar-primary" : "text-sidebar-foreground",
             showIconOnly ? "justify-center px-0 gap-0" : "gap-3 px-3",
           )}
           title={showIconOnly ? item.title : undefined}
         >
           {Icon && (
-            <Icon className={cn("size-5 shrink-0", isChildActive && "text-sidebar-primary")} />
+            <Icon className={cn("size-5 shrink-0", isChildActive && !guideActive && "text-sidebar-primary")} />
           )}
           <span
             className={cn(
@@ -132,7 +132,7 @@ export default function SidebarMenuItem({ item, depth = 0 }) {
       }}
       className={cn(
         "flex items-center rounded-lg py-2 text-sm font-medium transition-all duration-300",
-        isActive
+        isActive && !guideActive
           ? "bg-primary text-primary-foreground font-semibold shadow-sm"
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         showIconOnly ? "justify-center px-0 gap-0" : "gap-3 px-3",
@@ -140,7 +140,7 @@ export default function SidebarMenuItem({ item, depth = 0 }) {
       title={showIconOnly ? item.title : undefined}
     >
       {Icon ? (
-        <Icon className={cn("size-5 shrink-0", isActive && "text-primary-foreground")} />
+        <Icon className={cn("size-5 shrink-0", isActive && !guideActive && "text-primary-foreground")} />
       ) : isTopLevel ? (
         <div className="size-5 shrink-0" />
       ) : null}

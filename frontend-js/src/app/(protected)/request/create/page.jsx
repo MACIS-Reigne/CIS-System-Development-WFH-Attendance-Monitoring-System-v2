@@ -20,12 +20,59 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TimePicker } from "@/components/ui/time-picker";
 import { createWfhRequest } from "@/features/requests/api";
 import { useAuthContext } from "@/lib/auth/AuthHook";
 
 const MAX_DAYS = 366;
+const SCHEDULE_TEMPLATES = {
+  regular: { start_time: "08:30", end_time: "17:30", label: "8:30 AM – 5:30 PM" },
+  compressed: { start_time: "07:00", end_time: "18:00", label: "7:00 AM – 6:00 PM" },
+};
+
+function formatScheduleDates(schedules) {
+  const dates = schedules.map((item) => parseISO(item.date)).sort((left, right) => left - right);
+  if (!dates.length) return "No dates selected";
+
+  const groups = [];
+  let start = dates[0];
+  let end = dates[0];
+
+  for (const date of dates.slice(1)) {
+    if (differenceInCalendarDays(date, end) === 1) {
+      end = date;
+      continue;
+    }
+
+    groups.push([start, end]);
+    start = date;
+    end = date;
+  }
+  groups.push([start, end]);
+
+  return groups
+    .map(([groupStart, groupEnd]) => {
+      if (groupStart.getTime() === groupEnd.getTime()) {
+        return format(groupStart, "MMM d, yyyy");
+      }
+
+      const sameMonthAndYear =
+        groupStart.getMonth() === groupEnd.getMonth() &&
+        groupStart.getFullYear() === groupEnd.getFullYear();
+      return sameMonthAndYear
+        ? `${format(groupStart, "MMM d")}–${format(groupEnd, "d, yyyy")}`
+        : `${format(groupStart, "MMM d, yyyy")}–${format(groupEnd, "MMM d, yyyy")}`;
+    })
+    .join(", ");
+}
 
 function ProfileField({ label, value }) {
   return (
@@ -47,6 +94,7 @@ export default function CreateRequestPage() {
     .join(" ");
   const [range, setRange] = useState(undefined);
   const [schedules, setSchedules] = useState([]);
+  const [scheduleTemplate, setScheduleTemplate] = useState("compressed");
   const [purpose, setPurpose] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -76,9 +124,41 @@ export default function CreateRequestPage() {
       const previous = new Map(current.map((item) => [item.date, item]));
       return days.map((day) => {
         const date = format(day, "yyyy-MM-dd");
-        return previous.get(date) ?? { date, start_time: "", end_time: "" };
+        return (
+          previous.get(date) ?? {
+            date,
+            start_time: SCHEDULE_TEMPLATES[scheduleTemplate]?.start_time ?? "",
+            end_time: SCHEDULE_TEMPLATES[scheduleTemplate]?.end_time ?? "",
+          }
+        );
       });
     });
+  }
+
+  function handleTemplateChange(value) {
+    const previousTemplate = SCHEDULE_TEMPLATES[scheduleTemplate];
+    setScheduleTemplate(value);
+    const template = SCHEDULE_TEMPLATES[value];
+    if (!template) {
+      if (previousTemplate) {
+        setSchedules((current) =>
+          current.map((item) =>
+            item.start_time === previousTemplate.start_time &&
+            item.end_time === previousTemplate.end_time
+              ? { ...item, start_time: "", end_time: "" }
+              : item,
+          ),
+        );
+      }
+      return;
+    }
+    setSchedules((current) =>
+      current.map((item) => ({
+        ...item,
+        start_time: template.start_time,
+        end_time: template.end_time,
+      })),
+    );
   }
 
   function updateTime(date, field, value) {
@@ -185,15 +265,41 @@ export default function CreateRequestPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-7">
-                <div className="space-y-2">
-                  <Label>Date Range</Label>
-                  <DateRangePicker
-                    value={range}
-                    onChange={handleRangeChange}
-                    className="w-full max-w-sm"
-                    numberOfMonths={1}
-                    disabled={saving}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2 w-full">
+                    <Label>Date Range</Label>
+                    <DateRangePicker
+                      value={range}
+                      onChange={handleRangeChange}
+                      className="w-full max-w-md"
+                      numberOfMonths={1}
+                      disabled={saving}
+                    />
+                  </div>
+
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="schedule-template">Schedule</Label>
+                    <Select
+                      value={scheduleTemplate}
+                      onValueChange={handleTemplateChange}
+                      disabled={saving}
+                    >
+                      <SelectTrigger id="schedule-template" className="w-full max-w-md">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Custom Schedule</SelectItem>
+                        <SelectItem value="regular">Regular Schedule</SelectItem>
+                        <SelectItem value="compressed">Compressed Schedule</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {scheduleTemplate !== "none" && (
+                      <p className="text-xs text-muted-foreground" aria-live="polite">
+                        Recommended time: {SCHEDULE_TEMPLATES[scheduleTemplate].label}. You can
+                        adjust the times for individual dates below.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -372,14 +478,26 @@ export default function CreateRequestPage() {
                 <span className="text-muted-foreground">Selected Dates</span>
                 <span className="font-medium">{schedules.length}</span>
               </div>
-              <div className="space-y-1 border-t pt-4">
-                <p className="text-muted-foreground">Date Range</p>
-                <p className="font-medium">
-                  {range?.from
-                    ? format(range.from, "MMM d, yyyy") +
-                      (range.to ? " – " + format(range.to, "MMM d, yyyy") : "")
-                    : "No range selected"}
-                </p>
+              <div className="space-y-2 border-t pt-4">
+                <p className="text-muted-foreground">Proposed Schedule</p>
+                {schedules.length ? (
+                  <ul className="space-y-2">
+                    {schedules.map((item) => (
+                      <li key={item.date} className="flex items-start justify-between gap-3">
+                        <span className="font-medium">
+                          {format(parseISO(item.date), "MMM d, yyyy")}
+                        </span>
+                        <span className="text-right text-muted-foreground">
+                          {item.start_time && item.end_time
+                            ? `${format(parseISO(`${item.date}T${item.start_time}`), "h:mm a")} – ${format(parseISO(`${item.date}T${item.end_time}`), "h:mm a")}`
+                            : "Time not set"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground">No schedule dates selected</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -402,11 +520,8 @@ export default function CreateRequestPage() {
           </DialogHeader>
           <div className="rounded-md border bg-muted/30 p-3 text-sm">
             <p className="font-medium">{name || "—"}</p>
-            <p className="text-muted-foreground">
-              {range?.from
-                ? format(range.from, "MMM d, yyyy") +
-                  (range.to ? " – " + format(range.to, "MMM d, yyyy") : "")
-                : "No range selected"}
+            <p className="mt-1 break-words text-muted-foreground">
+              Proposed dates: {formatScheduleDates(schedules)}
             </p>
           </div>
           <DialogFooter>

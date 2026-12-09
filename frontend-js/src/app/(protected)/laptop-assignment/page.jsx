@@ -203,6 +203,7 @@ export default function LaptopAssignmentPage() {
   const [dialog, setDialog] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const guideState = error ? "error" : isLoading ? "loading" : assignments.length ? "available" : "empty";
 
   async function confirmDelete() {
     if (!deleteTarget || deleting) return;
@@ -237,7 +238,7 @@ export default function LaptopAssignmentPage() {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => (
-        <div className="flex gap-1">
+        <div data-guide-target="laptop-row-actions" className="flex gap-1">
           <Button size="icon" variant="ghost" aria-label={`View ${row.original.employee_name}'s laptop`} onClick={() => setDialog({ mode: "view", assignment: row.original })}>
             <Eye className="size-4" />
           </Button>
@@ -253,13 +254,13 @@ export default function LaptopAssignmentPage() {
   ], []);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
+    <div data-guide-state={guideState} className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">Laptop Assignments</h1>
           <p className="text-sm text-muted-foreground">View and manage laptops assigned to employees.</p>
         </div>
-        <Button onClick={() => setDialog({ mode: "add" })}><Plus className="mr-2 size-4" />Add assignment</Button>
+        <Button data-guide-target="laptop-add-assignment" onClick={() => setDialog({ mode: "add" })}><Plus className="mr-2 size-4" />Add assignment</Button>
       </div>
       <Card>
         <CardHeader>
@@ -268,9 +269,9 @@ export default function LaptopAssignmentPage() {
         </CardHeader>
         <CardContent>
           {error ? (
-            <p role="alert" className="text-sm text-destructive">Unable to load laptop assignments. Please refresh the page.</p>
+            <p data-guide-target="laptop-assignment-error" role="alert" className="text-sm text-destructive">Unable to load laptop assignments. Please refresh the page.</p>
           ) : isLoading ? (
-            <TableSkeleton columns={columns.length} rows={6} />
+            <div data-guide-target="laptop-assignment-loading"><TableSkeleton columns={columns.length} rows={6} /></div>
           ) : (
             <div className="overflow-x-auto">
               <DataTable columns={columns} data={assignments} filterColumn="employee_name" filterPlaceholder="Search employee name…" />

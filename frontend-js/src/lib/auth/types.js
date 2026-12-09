@@ -34,12 +34,14 @@
  * @typedef {Object} AuthState
  * @property {UserType} user
  * @property {boolean} loading
+ * @property {boolean} loggingOut
  */
 
 /**
  * @typedef {Object} AuthContextValue
  * @property {UserType} user
  * @property {boolean} loading
+ * @property {boolean} loggingOut
  * @property {boolean} authenticated
  * @property {boolean} unauthenticated
  * @property {string[]} permissions

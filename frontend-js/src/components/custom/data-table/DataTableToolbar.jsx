@@ -35,7 +35,7 @@ export function DataTableToolbar({
               placeholder={searchPlaceholder}
               value={draftSearch}
               onChange={(e) => setDraftSearch(e.target.value)}
-              className="h-8 w-full pl-8 sm:w-[250px]"
+              className="h-8 w-full pl-8 sm:w-[350px]"
             />
           </div>
           {/* <Button type="submit" size="sm" className="h-8">

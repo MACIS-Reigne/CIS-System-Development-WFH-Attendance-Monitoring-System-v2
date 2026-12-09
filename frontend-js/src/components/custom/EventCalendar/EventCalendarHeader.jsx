@@ -73,33 +73,37 @@ export function EventCalendarHeader({
         variant="ghost"
         size="icon"
         onClick={onToggleSidebar}
+        aria-label="Toggle calendar sidebar"
+        aria-expanded={sidebarOpen}
+        data-guide-target="dashboard-calendar-sidebar-toggle"
         className="hidden md:inline-flex"
       >
         {sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeft className="size-4" />}
       </Button>
 
       {/* Navigation */}
-      <div className="flex items-center gap-1">
-        <Button variant="outline" size="icon" onClick={() => navigate("prev")}>
-          <ChevronLeft className="size-4" />
+      <div data-guide-target="dashboard-calendar-navigation" className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1">
+          <Button aria-label="Previous calendar period" variant="outline" size="icon" onClick={() => navigate("prev")}>
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button aria-label="Next calendar period" variant="outline" size="icon" onClick={() => navigate("next")}>
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+
+        <Button variant="outline" size="sm" onClick={() => onDateChange(new Date())}>
+          Today
         </Button>
-        <Button variant="outline" size="icon" onClick={() => navigate("next")}>
-          <ChevronRight className="size-4" />
-        </Button>
+
+        <h2 className="text-base font-semibold sm:text-lg">{getPeriodLabel()}</h2>
       </div>
-
-      <Button variant="outline" size="sm" onClick={() => onDateChange(new Date())}>
-        Today
-      </Button>
-
-      {/* Period label */}
-      <h2 className="text-base font-semibold sm:text-lg">{getPeriodLabel()}</h2>
 
       {/* Spacer */}
       <div className="flex-1" />
 
       {/* View switcher */}
-      <div className="flex rounded-md border">
+      <div data-guide-target="dashboard-calendar-view-switcher" className="flex rounded-md border">
         {VIEWS.map((v) => (
           <Button
             key={v.value}

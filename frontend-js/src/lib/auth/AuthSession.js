@@ -1,6 +1,8 @@
 import axios from "@/lib/axios";
 import { TOKEN_KEY } from "../constants";
 
+let expirationTimer = null;
+
 /**
  * @typedef {Object} JwtPayload
  * @property {number} exp
@@ -64,9 +66,12 @@ export function tokenExpired(exp) {
   const currentTime = Date.now();
   const timeLeft = exp * 1000 - currentTime;
 
-  setTimeout(() => {
+  clearTimeout(expirationTimer);
+  expirationTimer = setTimeout(() => {
     try {
       localStorage.removeItem(TOKEN_KEY);
+      delete axios.defaults.headers.common.Authorization;
+      expirationTimer = null;
       window.location.href =
         process.env.NEXT_PUBLIC_MAT_GALLERY ?? process.env.NEXT_PUBLIC_MAT_GALLERY_URL ?? "";
     } catch (error) {
@@ -93,6 +98,8 @@ export async function setSession(accessToken) {
         throw new Error("Invalid access token!");
       }
     } else {
+      clearTimeout(expirationTimer);
+      expirationTimer = null;
       localStorage.removeItem(TOKEN_KEY);
       delete axios.defaults.headers.common.Authorization;
     }

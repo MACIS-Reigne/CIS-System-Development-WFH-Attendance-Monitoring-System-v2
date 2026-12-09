@@ -79,6 +79,7 @@ export default function AttendanceLogsPage() {
     per_page: pagination.pageSize,
     has_more: false,
   };
+  const guideState = error ? "error" : isLoading || !data ? "loading" : data.items?.length ? "available" : "empty";
 
   const columns = useMemo(() => {
     const fields = [
@@ -134,7 +135,7 @@ export default function AttendanceLogsPage() {
   });
 
   return (
-    <main className="space-y-6 p-6">
+    <main data-guide-state={guideState} className="space-y-6 p-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Attendance Logs</h1>
         <p className="text-sm text-muted-foreground">
@@ -145,9 +146,11 @@ export default function AttendanceLogsPage() {
       </header>
 
       {error && (
-        <MessageBox variant="error" title="Unable to load attendance logs">
-          The attendance log could not be loaded. Refresh the page and try again.
-        </MessageBox>
+        <div data-guide-target="attendance-logs-error">
+          <MessageBox variant="error" title="Unable to load attendance logs">
+            The attendance log could not be loaded. Refresh the page and try again.
+          </MessageBox>
+        </div>
       )}
 
       <Card>
@@ -177,66 +180,72 @@ export default function AttendanceLogsPage() {
               setPagination((current) => ({ ...current, pageIndex: 0 }));
             }}
           >
-            <DateRangePicker
-              value={dateRange}
-              onChange={(range) => {
-                setDateRange(range);
-                setPagination((current) => ({ ...current, pageIndex: 0 }));
-              }}
-              placeholder="Filter by date range"
-              presets={defaultDateRangePresets}
-              numberOfMonths={1}
-              className="h-8 w-[260px]"
-            />
-            {isAdmin && (
-              <Select
-                value={scope}
-                onValueChange={(value) => {
-                  setScope(value);
-                  setDepartment("all");
+            <div data-guide-target="attendance-logs-date-filter">
+              <DateRangePicker
+                value={dateRange}
+                onChange={(range) => {
+                  setDateRange(range);
                   setPagination((current) => ({ ...current, pageIndex: 0 }));
                 }}
-              >
-                <SelectTrigger
-                  className="h-8 w-[160px]"
-                  aria-label="Filter attendance logs by owner"
+                placeholder="Filter by date range"
+                presets={defaultDateRangePresets}
+                numberOfMonths={1}
+                className="h-8 w-[260px]"
+              />
+            </div>
+            {isAdmin && (
+              <div data-guide-target="attendance-logs-scope-filter">
+                <Select
+                  value={scope}
+                  onValueChange={(value) => {
+                    setScope(value);
+                    setDepartment("all");
+                    setPagination((current) => ({ ...current, pageIndex: 0 }));
+                  }}
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Logs</SelectItem>
-                  <SelectItem value="mine">My Logs</SelectItem>
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    className="h-8 w-[160px]"
+                    aria-label="Filter attendance logs by owner"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Logs</SelectItem>
+                    <SelectItem value="mine">My Logs</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             )}
             {isAdmin && scope === "all" && (
-              <Select
-                value={department}
-                onValueChange={(value) => {
-                  setDepartment(value);
-                  setPagination((current) => ({ ...current, pageIndex: 0 }));
-                }}
-              >
-                <SelectTrigger
-                  className="h-8 w-[220px]"
-                  aria-label="Filter attendance logs by department"
+              <div data-guide-target="attendance-logs-department-filter">
+                <Select
+                  value={department}
+                  onValueChange={(value) => {
+                    setDepartment(value);
+                    setPagination((current) => ({ ...current, pageIndex: 0 }));
+                  }}
                 >
-                  <SelectValue placeholder="All departments" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All departments</SelectItem>
-                  {(data?.departments ?? []).map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    className="h-8 w-[220px]"
+                    aria-label="Filter attendance logs by department"
+                  >
+                    <SelectValue placeholder="All departments" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All departments</SelectItem>
+                    {(data?.departments ?? []).map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {value}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
           </DataTableToolbar>
 
           <div className="overflow-x-auto rounded-md border">
-            <Table>
+            <Table data-guide-target="attendance-logs-table">
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -277,13 +286,15 @@ export default function AttendanceLogsPage() {
             </Table>
           </div>
 
-          <DataTablePagination
-            table={table}
-            pageSizeOptions={[10, 25, 50, 100]}
-            hasMore={serverPagination.has_more}
-            pageItemCount={data?.items?.length ?? 0}
-            busy={isValidating}
-          />
+          <div data-guide-target="attendance-logs-pagination">
+            <DataTablePagination
+              table={table}
+              pageSizeOptions={[10, 25, 50, 100]}
+              hasMore={serverPagination.has_more}
+              pageItemCount={data?.items?.length ?? 0}
+              busy={isValidating}
+            />
+          </div>
         </CardContent>
       </Card>
     </main>

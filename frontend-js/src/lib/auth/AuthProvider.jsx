@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { TOKEN_KEY } from "../constants";
 import { setSession, isValidToken } from "./AuthSession";
 import { AuthContext } from "./AuthContext";
@@ -55,9 +55,11 @@ function normalizeAuthPayload(payload) {
   };
 }
 export function AuthProvider({ children }) {
+  const logoutInProgress = useRef(false);
   const [state, setState] = useState({
     user: null,
     loading: true,
+    loggingOut: false,
   });
   const checkUserSession = useCallback(async () => {
     try {
@@ -95,14 +97,34 @@ export function AuthProvider({ children }) {
   }, []);
   // ----------------------------------------------------------------------
   const logout = useCallback(async () => {
+    if (logoutInProgress.current) return;
+    logoutInProgress.current = true;
+    setState((current) => ({ ...current, loading: true, loggingOut: true }));
+
+    let timeoutId;
     try {
-      await axios.post("/api/auth/logout");
+      const logoutRequest = axios.post("/api/auth/logout").catch((error) => {
+        console.error("Logout API error:", error);
+      });
+      await Promise.race([
+        logoutRequest,
+        new Promise((resolve) => {
+          timeoutId = setTimeout(resolve, 2000);
+        }),
+      ]);
     } catch (error) {
       console.error("Logout API error:", error);
+    } finally {
+      clearTimeout(timeoutId);
     }
 
-    await setSession(null);
-    setState({ user: null, loading: false });
+    try {
+      await setSession(null);
+    } catch (error) {
+      console.error("Local session cleanup error:", error);
+    }
+
+    setState({ user: null, loading: true, loggingOut: true });
     const ssoLogin =
       process.env.NEXT_PUBLIC_MAT_GALLERY ?? process.env.NEXT_PUBLIC_MAT_GALLERY_URL ?? "";
 
@@ -134,13 +156,14 @@ export function AuthProvider({ children }) {
         : null,
       checkUserSession,
       loading: status === "loading",
+      loggingOut: state.loggingOut ?? false,
       authenticated: status === "authenticated",
       unauthenticated: status === "unauthenticated",
       permissions,
       hasPermission,
       logout,
     }),
-    [checkUserSession, hasPermission, logout, permissions, state.user, status],
+    [checkUserSession, hasPermission, logout, permissions, state.loggingOut, state.user, status],
   );
 
   return <AuthContext.Provider value={memoizedValue}>{children}</AuthContext.Provider>;

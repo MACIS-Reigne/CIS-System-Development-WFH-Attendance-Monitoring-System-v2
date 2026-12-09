@@ -4,10 +4,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ShieldAlert, ShieldCheck } from "lucide-react";
 import { setSession } from "@/lib/auth/AuthSession";
 import { useAuthContext } from "@/lib/auth/AuthHook";
+import AuthLoadingScreen from "@/components/auth/AuthLoadingScreen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -31,26 +31,6 @@ function extractErrorMessage(error) {
   }
 
   return "Unable to validate your session token.";
-}
-
-function AuthenticationLoadingSkeleton() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <Card className="w-full max-w-md border-border/80" aria-hidden="true">
-        <CardHeader className="space-y-3 text-center">
-          <Skeleton className="mx-auto size-11 rounded-xl" />
-          <Skeleton className="mx-auto h-5 w-28 rounded-full" />
-          <Skeleton className="mx-auto h-6 w-48" />
-          <Skeleton className="mx-auto h-4 w-64 max-w-full" />
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="mx-auto h-9 w-36" />
-        </CardContent>
-      </Card>
-    </div>
-  );
 }
 
 function AuthenticationCallbackView() {
@@ -108,6 +88,15 @@ function AuthenticationCallbackView() {
     return () => window.clearTimeout(timeoutId);
   }, [authenticateByToken]);
 
+  if (status === "checking") {
+    return (
+      <AuthLoadingScreen
+        title="Signing in"
+        description="Validating your MAT Gallery access and loading your session."
+      />
+    );
+  }
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-12">
       <div className="pointer-events-none absolute -left-28 -top-28 size-80 rounded-full bg-primary/15 blur-3xl" />
@@ -126,14 +115,6 @@ function AuthenticationCallbackView() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {status === "checking" && (
-            <div className="space-y-3 py-2" aria-hidden="true">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-4/5" />
-              <Skeleton className="h-9 w-36" />
-            </div>
-          )}
-
           {status === "success" && (
             <Alert variant="success">
               <ShieldCheck />
@@ -174,7 +155,14 @@ function AuthenticationCallbackView() {
 }
 export default function AuthenticationPage() {
   return (
-    <Suspense fallback={<AuthenticationLoadingSkeleton />}>
+    <Suspense
+      fallback={
+        <AuthLoadingScreen
+          title="Signing in"
+          description="Validating your MAT Gallery access and loading your session."
+        />
+      }
+    >
       <AuthenticationCallbackView />
     </Suspense>
   );

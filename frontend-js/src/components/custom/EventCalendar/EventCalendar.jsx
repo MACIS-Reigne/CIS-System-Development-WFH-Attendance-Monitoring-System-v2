@@ -107,7 +107,7 @@ export function EventCalendar({
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
         {sidebarOpen && (
-          <div className="hidden md:flex">
+        <div data-guide-target="dashboard-calendar-sidebar" className="hidden md:flex">
             <EventCalendarSidebar
               currentDate={currentDate}
               events={events}
@@ -118,44 +118,46 @@ export function EventCalendar({
         )}
 
         {/* Main view */}
-        {view === "year" && (
-          <YearView
-            currentDate={currentDate}
-            events={events}
-            onMonthClick={(date) => {
-              updateCurrentDate(date);
-              setView("month");
-            }}
-          />
-        )}
-        {view === "month" && (
-          <MonthView
-            currentDate={currentDate}
-            events={events}
-            onDateClick={readOnly ? undefined : handleDateClick}
-            onDateSelect={updateCurrentDate}
-            onEventEdit={readOnly ? undefined : openEditDialog}
-            onEventDelete={readOnly ? undefined : handleDelete}
-          />
-        )}
-        {view === "week" && (
-          <WeekView
-            currentDate={currentDate}
-            events={events}
-            onSlotClick={readOnly ? undefined : handleSlotClick}
-            onEventEdit={readOnly ? undefined : openEditDialog}
-            onEventDelete={readOnly ? undefined : handleDelete}
-          />
-        )}
-        {view === "day" && (
-          <DayView
-            currentDate={currentDate}
-            events={events}
-            onSlotClick={readOnly ? undefined : handleSlotClick}
-            onEventEdit={readOnly ? undefined : openEditDialog}
-            onEventDelete={readOnly ? undefined : handleDelete}
-          />
-        )}
+        <div data-guide-target="dashboard-calendar-view" className="flex min-w-0 flex-1 overflow-hidden">
+          {view === "year" && (
+            <YearView
+              currentDate={currentDate}
+              events={events}
+              onMonthClick={(date) => {
+                updateCurrentDate(date);
+                setView("month");
+              }}
+            />
+          )}
+          {view === "month" && (
+            <MonthView
+              currentDate={currentDate}
+              events={events}
+              onDateClick={readOnly ? undefined : handleDateClick}
+              onDateSelect={updateCurrentDate}
+              onEventEdit={readOnly ? undefined : openEditDialog}
+              onEventDelete={readOnly ? undefined : handleDelete}
+            />
+          )}
+          {view === "week" && (
+            <WeekView
+              currentDate={currentDate}
+              events={events}
+              onSlotClick={readOnly ? undefined : handleSlotClick}
+              onEventEdit={readOnly ? undefined : openEditDialog}
+              onEventDelete={readOnly ? undefined : handleDelete}
+            />
+          )}
+          {view === "day" && (
+            <DayView
+              currentDate={currentDate}
+              events={events}
+              onSlotClick={readOnly ? undefined : handleSlotClick}
+              onEventEdit={readOnly ? undefined : openEditDialog}
+              onEventDelete={readOnly ? undefined : handleDelete}
+            />
+          )}
+        </div>
       </div>
 
       {/* Event form dialog */}
